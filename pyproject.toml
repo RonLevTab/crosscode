@@ -1,0 +1,31 @@
+[project]
+name = "referee"
+version = "0.1.0"
+description = "Your coding agent's rules against your code: who is wrong, with proof. Built on SubQ Savant."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.11"
+dependencies = ["openai>=3.68,<4"]
+
+[project.scripts]
+referee = "referee.cli:main"
+
+[dependency-groups]
+dev = ["pytest>=8", "ruff>=0.6"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/referee"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM"]

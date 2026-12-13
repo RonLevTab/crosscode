@@ -1,0 +1,155 @@
+"""A repository as one text bundle: the rule documents, the code, the history and, in a review, the change.
+
+Only git-tracked files are read, and secrets, lockfiles, binaries and vendored code are left out.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import re
+import subprocess
+from dataclasses import dataclass, field
+from pathlib import PurePosixPath
+
+MAX_TOKENS = 3_500_000  # Savant's window is 4M; the rest is room for its reasoning and answer
+MAX_FILE_BYTES = 400_000
+HISTORY_COMMITS = 200
+HISTORY_CHARS = 60_000
+
+RULE_NAMES = {
+    "agents.md", "claude.md", "gemini.md", "context.md", "memory.md", "plan.md", "conventions.md",
+    "architecture.md", "contributing.md", "copilot-instructions.md", ".cursorrules",
+}  # fmt: skip
+RULE_DIRS = {"adr", "adrs", "decisions", "memory", "rules"}
+SKIP_DIRS = {"node_modules", "vendor", "third_party", "dist", "build", ".venv", "__pycache__"}
+SKIP_NAMES = re.compile(
+    r"^\.env($|\.)|^id_(rsa|ed25519)|^(credentials|secrets?)\.|\.(pem|key|p12|pfx|keystore)$"
+    r"|\.lock$|^(package-lock\.json|pnpm-lock\.yaml|go\.sum)$|\.min\.(js|css)$|\.map$"
+    r"|\.(png|jpe?g|gif|webp|ico|pdf|zip|gz|tar|woff2?|ttf|mp4|mp3|bin|exe|dll|so|pyc|parquet)$",
+    re.IGNORECASE,
+)
+
+
+def is_rule(path: str) -> bool:
+    p = PurePosixPath(path)
+    if p.name.lower() in RULE_NAMES:
+        return True
+    return p.suffix.lower() in {".md", ".mdc"} and any(part.lower() in RULE_DIRS for part in p.parts[:-1])
+
+
+def is_skipped(path: str) -> bool:
+    p = PurePosixPath(path)
+    return "\n" in path or any(part in SKIP_DIRS for part in p.parts[:-1]) or bool(SKIP_NAMES.search(p.name))
+
+
+def git(root: str, *args: str, stdin: bytes | None = None) -> bytes:
+    return subprocess.run(["git", "-C", root, *args], input=stdin, capture_output=True, check=True).stdout
+
+
+def git_text(root: str, *args: str) -> str:
+    return git(root, *args).decode("utf-8", errors="replace")
+
+
+def list_files(root: str, ref: str) -> list[str]:
+    """Every readable regular file at ``ref``: no submodules, symlinks or skipped names."""
+    entries = (e.partition("\t") for e in git_text(root, "ls-tree", "-r", "-z", ref).split("\0") if e)
+    return [path for meta, _, path in entries if meta.startswith("100") and not is_skipped(path)]
+
+
+def read_files(root: str, ref: str, paths: list[str]) -> dict[str, str]:
+    """The text of each path at ``ref``, in one git process. Missing, binary and oversized files are left out."""
+    wanted = [p for p in paths if not is_skipped(p)]
+    if not wanted:
+        return {}
+    out = git(root, "cat-file", "--batch", stdin="".join(f"{ref}:{p}\n" for p in wanted).encode())
+    texts: dict[str, str] = {}
+    at = 0
+    for path in wanted:
+        end = out.index(b"\n", at)
+        header, at = out[at:end].split(), end + 1
+        if header[-1] == b"missing":
+            continue
+        size = int(header[-1])
+        blob, at = out[at : at + size], at + size + 1
+        if size <= MAX_FILE_BYTES and b"\0" not in blob:
+            texts[path] = blob.decode("utf-8", errors="replace").replace("\r\n", "\n")
+    return texts
+
+
+def literal(paths: list[str]) -> list[str]:
+    """Pathspecs that match these files exactly, so a name like ``app/[id]/page.tsx`` is not a glob."""
+    return [f":(literal){p}" for p in paths]
+
+
+@dataclass
+class Corpus:
+    repo: str  # the stable block: the same bytes on every review of a base, so SubQ caches it
+    change: str  # what a review proposes; empty when the whole repository is checked
+    root: str
+    rules_ref: str  # where the rules are read
+    head: str  # where evidence is looked for
+    rules: list[str] = field(default_factory=list)
+    rules_changed: list[str] = field(default_factory=list)
+
+    @property
+    def tokens(self) -> int:
+        return (len(self.repo) + len(self.change)) // 3
+
+    @property
+    def cache_key(self) -> str:
+        return "referee-" + hashlib.sha256(self.repo.encode()).hexdigest()[:16]
+
+
+def _blocks(texts: dict[str, str]) -> str:
+    return "".join(f'<file path="{path}">\n{text.rstrip()}\n</file>\n' for path, text in texts.items())
+
+
+def _change(root: str, base: str, head: str, paths: list[str]) -> str:
+    log = git_text(root, "log", "--format=%h %s%n%b", f"{base}..{head}")
+    diff = "".join(  # in batches: a command line has a length limit
+        git_text(root, "diff", "-U20", "--no-renames", f"{base}...{head}", "--", *literal(paths[i : i + 100]))
+        for i in range(0, len(paths), 100)
+    )
+    return f"<commits>\n{log}</commits>\n<diff>\n{diff}</diff>\n"
+
+
+def build(
+    root: str, base: str | None = None, head: str = "HEAD", *, scope: str = "repo", accept_rules: bool = False
+) -> Corpus:
+    """Without ``base``, the repository at ``head``. With it, the repository at ``base`` plus the change to ``head``;
+    the rules then come from ``base``, so a change cannot pass by editing them (unless ``accept_rules``).
+
+    ``scope="changed"`` sends only the changed files beside the rules: the baseline the evaluation compares against.
+    """
+    if scope == "changed" and not base:
+        raise ValueError("--scope changed needs --base")
+    repo_ref = base or head
+    changed: list[str] = []
+    if base:
+        names = git_text(root, "diff", "--name-only", "--no-renames", "-z", f"{base}...{head}").split("\0")
+        changed = [p for p in names if p and not is_skipped(p)]
+    rules_ref = head if accept_rules else repo_ref
+    rules = [p for p in list_files(root, rules_ref) if is_rule(p)]
+    code = [p for p in list_files(root, repo_ref) if not is_rule(p) and (scope == "repo" or p in changed)]
+    history = git_text(
+        root, "log", f"-n{HISTORY_COMMITS}", "--date=short", "--format=commit %h %ad %s", "--name-status", repo_ref
+    )[:HISTORY_CHARS]
+    repo = (
+        f"<rules>\n{_blocks(read_files(root, rules_ref, rules))}</rules>\n"
+        f"<code>\n{_blocks(read_files(root, repo_ref, code))}</code>\n"
+        f"<history>\n{history}</history>\n"
+    )
+    corpus = Corpus(
+        repo=repo,
+        change=_change(root, base, head, changed) if base and changed else "",
+        root=root,
+        rules_ref=rules_ref,
+        head=head,
+        rules=rules,
+        rules_changed=[] if accept_rules else [p for p in changed if is_rule(p)],
+    )
+    if not rules:
+        raise ValueError("no rule documents found (AGENTS.md, CLAUDE.md, plan.md, memory/, docs/adr/ ...)")
+    if corpus.tokens > MAX_TOKENS:
+        raise ValueError(f"about {corpus.tokens:,} tokens, over the {MAX_TOKENS:,} limit of one request")
+    return corpus

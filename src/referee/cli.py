@@ -1,0 +1,66 @@
+"""``referee check``: exit 0 when code and rules agree, 1 when they don't, 2 when it could not check."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+from referee import check, github
+from referee.report import markdown
+from referee.savant import SavantError, load_env
+
+
+def parser() -> argparse.ArgumentParser:
+    top = argparse.ArgumentParser(prog="referee", description="Your coding agent's rules against your code.")
+    run = top.add_subparsers(dest="command", required=True).add_parser("check", help="check a repository or a change")
+    run.add_argument("--repo", default=".", help="path to the git repository")
+    run.add_argument("--base", help="review the change from this ref, instead of the whole repository")
+    run.add_argument("--head", default="HEAD")
+    run.add_argument("--scope", choices=["repo", "changed"], default="repo", help="changed: the evaluation baseline")
+    run.add_argument("--effort", choices=["low", "high", "max"], default="high")
+    run.add_argument("--json", type=Path, help="also write the report as JSON")
+    run.add_argument("--env-file", type=Path, help="read SUBQ_* settings from this file")
+    run.add_argument("--github", action="store_true", help="in an Action: review the pull request")
+    return top
+
+
+def review_pull_request(args: argparse.Namespace) -> int:
+    pr = github.current()
+    if not pr.accept_rules and github.failed_rounds(pr) >= github.MAX_ROUNDS:
+        github.post_review(pr, f"## Referee: {github.MAX_ROUNDS} rounds failed\n\nA person should take it from here.")
+        return 1
+    report = check(args.repo, pr.base, pr.head, effort=args.effort, accept_rules=pr.accept_rules)
+    body = markdown(report)
+    print(body)
+    github.post_review(pr, body, github.suggestions(args.repo, pr, report.findings))
+    return 0 if report.passed else 1
+
+
+def check_locally(args: argparse.Namespace) -> int:
+    report = check(args.repo, args.base, args.head, scope=args.scope, effort=args.effort)
+    print(markdown(report))
+    if args.json:
+        args.json.parent.mkdir(parents=True, exist_ok=True)
+        args.json.write_text(json.dumps(report.to_dict(), indent=2), encoding="utf-8")
+    return 0 if report.passed else 1
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = parser().parse_args(argv)
+    sys.stdout.reconfigure(encoding="utf-8")  # Windows consoles default to a code page
+    try:
+        if args.env_file:
+            load_env(args.env_file)
+        return review_pull_request(args) if args.github else check_locally(args)
+    except subprocess.CalledProcessError as error:
+        print(f"referee: {error.stderr.decode(errors='replace').strip()}", file=sys.stderr)
+    except (SavantError, ValueError, OSError) as error:
+        print(f"referee: {error}", file=sys.stderr)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

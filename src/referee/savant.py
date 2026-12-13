@@ -1,0 +1,90 @@
+"""One streamed Savant request, tried again when SubQ is busy or the stream goes quiet."""
+
+from __future__ import annotations
+
+import os
+import random
+import time
+from pathlib import Path
+from typing import Any
+
+import httpx2
+import openai
+
+from referee.models import Usage
+
+BASE_URL = "https://api.subq.ai/v1"
+MODEL = "subq-savant-1.4"
+ATTEMPTS = 5
+QUIET_S = 300  # the longest silence between two chunks before the request is tried again
+RETRY_STATUS = {408, 409, 425, 429}
+
+
+class SavantError(RuntimeError):
+    pass
+
+
+def load_env(path: str | Path) -> None:
+    """Take the ``SUBQ_*`` lines of an env file, and nothing else, leaving variables already set alone."""
+    for line in Path(path).read_text(encoding="utf-8-sig").splitlines():
+        key, sep, value = line.strip().partition("=")
+        if sep and key.startswith("SUBQ_"):
+            os.environ.setdefault(key, value.strip().strip("\"'"))
+
+
+def _retryable(error: Exception) -> bool:
+    if isinstance(error, openai.APIStatusError):
+        return error.status_code in RETRY_STATUS or error.status_code >= 500
+    return True
+
+
+def _read(stream: Any, started: float) -> tuple[str, Usage]:
+    parts: list[str] = []
+    finish, usage = None, Usage()
+    with stream:
+        for chunk in stream:
+            if chunk.usage:
+                details = chunk.usage.prompt_tokens_details
+                usage = Usage(
+                    prompt=chunk.usage.prompt_tokens,
+                    cached=(details.cached_tokens or 0) if details else 0,
+                    output=chunk.usage.completion_tokens,
+                    seconds=round(time.monotonic() - started, 1),
+                )
+            for choice in chunk.choices:
+                parts.append(choice.delta.content or "")
+                finish = choice.finish_reason or finish
+    if finish != "stop":
+        raise SavantError(f"the answer ended early (finish_reason={finish})")
+    return "".join(parts), usage
+
+
+def complete(
+    messages: list[dict[str, str]], schema: dict[str, Any], *, cache_key: str, effort: str = "high"
+) -> tuple[str, Usage]:
+    """The answer's text, held to ``schema``, and what it used."""
+    if not os.environ.get("SUBQ_API_KEY"):
+        raise SavantError("SUBQ_API_KEY is not set")
+    client = openai.OpenAI(
+        api_key=os.environ["SUBQ_API_KEY"],
+        base_url=os.environ.get("SUBQ_BASE_URL") or BASE_URL,
+        timeout=openai.Timeout(QUIET_S, connect=30),
+        max_retries=0,
+    )
+    request: dict[str, Any] = {
+        "model": os.environ.get("SUBQ_MODEL") or MODEL,
+        "messages": messages,
+        "response_format": {"type": "json_schema", "json_schema": {"name": "answer", "strict": True, "schema": schema}},
+        "stream": True,
+        "stream_options": {"include_usage": True},
+        "extra_body": {"reasoning_effort": effort, "prompt_cache_key": cache_key},
+    }
+    started = time.monotonic()
+    for attempt in range(1, ATTEMPTS + 1):
+        try:
+            return _read(client.chat.completions.create(**request), started)
+        except (openai.APIError, httpx2.TransportError) as error:
+            if attempt == ATTEMPTS or not _retryable(error):
+                raise SavantError(f"{type(error).__name__}: {str(error)[:300]}") from error
+            time.sleep(min(90, 5 * 2**attempt) * random.uniform(0.7, 1.0))  # a 429 carries no Retry-After
+    raise AssertionError("unreachable")
