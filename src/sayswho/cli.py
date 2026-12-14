@@ -10,7 +10,7 @@ from pathlib import Path
 
 from sayswho import check, github
 from sayswho.corpus import build
-from sayswho.report import markdown
+from sayswho.report import counted, markdown
 from sayswho.savant import SavantError, load_env
 
 
@@ -56,8 +56,8 @@ def review_pull_request(args: argparse.Namespace) -> int:
 
 def dry_run(args: argparse.Namespace) -> int:
     corpus = build(args.repo, args.base, args.head, scope=args.scope, exclude=args.exclude, claims=args.claims)
-    kind = "claim files" if args.claims else "rule documents"
-    print(f"about {corpus.tokens:,} tokens would be sent; {len(corpus.rules)} {kind}:")
+    kind = "claim file" if args.claims else "rule document"
+    print(f"about {corpus.tokens:,} tokens would be sent; {counted(len(corpus.rules), kind)}:")
     print(*corpus.rules, sep="\n")
     return 0
 

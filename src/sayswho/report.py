@@ -17,6 +17,10 @@ def prose(text: str) -> str:
     return text.replace("@", "@​").replace("<", "&lt;").replace("\n", " ")
 
 
+def counted(number: int, noun: str) -> str:
+    return f"{number} {noun}{'' if number == 1 else 's'}"
+
+
 def code_name(path: str) -> str:
     """A file name as inline code: without backticks of its own it cannot close the span and mention someone."""
     return "`" + path.replace("`", "'").replace("\n", " ") + "`"
@@ -59,14 +63,14 @@ def markdown(report: Report) -> str:
         out += _finding(number, finding, report.claims)
     if report.unverified and not report.findings:
         out.append(
-            f"{report.unverified} answers quoted text that is not in these files, so nothing is proven either way. "
-            "Run the check again, or look by hand."
+            f"{counted(report.unverified, 'answer')} quoted text that is not in these files, so nothing is "
+            "proven either way. Run the check again, or look by hand."
         )
     elif not report.findings and not report.not_read:
         out.append(f"The code and the {'claims' if report.claims else 'written rules'} agree.")
     usage = report.usage
-    dropped = f", {report.unverified} unproven answers dropped" if report.unverified else ""
-    dropped += f", {report.left_out} changed files left out on purpose" if report.left_out else ""
+    dropped = f", {counted(report.unverified, 'unproven answer')} dropped" if report.unverified else ""
+    dropped += f", {counted(report.left_out, 'changed file')} left out on purpose" if report.left_out else ""
     out.append(
         f"<sub>{usage.prompt:,} tokens read in one request ({usage.cached:,} cached), "
         f"${usage.cost_usd:.3f}, {usage.seconds:.0f}s{dropped}. "
