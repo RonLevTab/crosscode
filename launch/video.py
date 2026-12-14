@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import re
 import subprocess
 import sys
 from collections.abc import Callable, Iterator
@@ -306,8 +307,23 @@ def scenes(bench: dict, issues: list[str], final: Path, others: Path | None) -> 
         rows = [
             (still(huge("YOUR WEBSITE", t.fg)), 0.05, "slam", 0),
             (still(huge("GOES STALE TOO.", t.fg)), 0.4, "slam", 36),
-            (still(card(t, "the website of an invented coffee shop", said["rule"]["text"].strip())), 1.1, "left"),
-            (still(card(t, "its code", dedent(said["code"]["text"]).rstrip())), 1.9, "right", 40),
+            (
+                still(
+                    card(
+                        t,
+                        "the website of an invented coffee shop",
+                        re.sub(r"<[^>]+>", "", said["rule"]["text"]).strip(),
+                    )
+                ),
+                1.1,
+                "left",
+            ),
+            (
+                still(card(t, "its code", dedent("\n".join(said["code"]["text"].rstrip().split("\n")[-2:])))),
+                1.9,
+                "right",
+                40,
+            ),
             (still(text(f"{CLAIM_VERDICTS[said['verdict']]}.", face(50), t.green)), 3.1, "slam"),
         ]
         return column(rows), 5.4
