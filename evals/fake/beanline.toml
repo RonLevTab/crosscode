@@ -4,6 +4,26 @@
 message = "Order service with its rules"
 
 [commit.files]
+".github/workflows/referee.yml" = '''
+name: referee
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled]
+permissions:
+  contents: read
+  pull-requests: write
+jobs:
+  referee:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+      - uses: RonLevTab/referee@main
+        with:
+          subq-api-key: ${{ secrets.SUBQ_API_KEY }}
+'''
 "AGENTS.md" = '''
 # Beanline
 
