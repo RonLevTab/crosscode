@@ -10,6 +10,10 @@ VERDICTS = {
     "doc_is_stale": "The doc is out of date",
     "unsure": "Unclear: a person should decide",
 }
+CLAIM_VERDICTS = VERDICTS | {
+    "code_is_wrong": "The code does not do what is claimed",
+    "doc_is_stale": "The claim is wrong",
+}
 USD_PER_M = {"input": 0.10, "cached": 0.01, "output": 0.50}  # SubQ list price for Savant
 
 
@@ -57,6 +61,7 @@ class Report:
     usage: Usage = field(default_factory=Usage)
     not_read: list[str] = field(default_factory=list)  # changed files that could not be reviewed
     left_out: int = 0  # changed files left out on purpose
+    claims: bool = False  # another repository's statements were checked, not this one's rules
 
     @property
     def passed(self) -> bool:

@@ -26,12 +26,15 @@ def check(
     accept_rules: bool = False,
     exclude: Sequence[str] = (),
     only: Collection[str] | None = None,
+    claims: str | None = None,
     client: Client = savant.complete,
 ) -> Report:
-    corpus = build(root, base, head, scope=scope, accept_rules=accept_rules, exclude=exclude, only=only)
+    corpus = build(root, base, head, scope=scope, accept_rules=accept_rules, exclude=exclude, only=only, claims=claims)
     if base and not corpus.change:  # nothing readable changed: nothing to ask
         raw, usage = [], Usage()
     else:
         raw, usage = judge(corpus, effort=effort, client=client)
     findings, unverified = verify(corpus, raw)
-    return Report(findings, unverified, corpus.rules_changed, usage, corpus.not_read, corpus.left_out)
+    return Report(
+        findings, unverified, corpus.rules_changed, usage, corpus.not_read, corpus.left_out, claims=bool(claims)
+    )

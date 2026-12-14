@@ -5,7 +5,7 @@ import threading
 from functools import partial
 
 import pytest
-from conftest import BROKEN, BROKEN_CENTS, answer, commit
+from conftest import BROKEN, BROKEN_CENTS, answer, commit, git
 
 from sayswho import check, cli, github, savant
 from sayswho.corpus import build, is_excluded, is_rule, is_skipped
@@ -211,3 +211,23 @@ def test_env_file_gives_only_subq_settings(tmp_path, monkeypatch):
     (tmp_path / "env").write_text('SUBQ_API_KEY="k"\nOTHER=1\n', encoding="utf-8")
     load_env(tmp_path / "env")
     assert os.environ["SUBQ_API_KEY"] == "k" and "OTHER" not in os.environ
+
+
+def test_claims_of_another_repository_are_checked_against_the_code(repo, tmp_path_factory):
+    site = tmp_path_factory.mktemp("site")
+    git(site, "init", "-b", "main")
+    git(site, "config", "user.email", "test@example.invalid")
+    git(site, "config", "user.name", "Test")
+    commit(site, "page", {"index.html": "<p>Totals are shown in cents, never euros.</p>\n", "logo.png": "x"})
+    said = BROKEN_CENTS | {"rule_file": "index.html", "rule_quote": "Totals are shown in cents, never euros."}
+    client = answer(said | {"verdict": "doc_is_stale"})
+    report = check(str(repo), claims=str(site), client=client)
+    (found,) = report.findings
+    assert (found.rule.path, found.rule.line, found.code.path) == ("index.html", 1, "pay.py")
+    system, sent = client.sent[0]["content"], client.sent[1]["content"]
+    assert "what is said about the product" in system and sent.startswith("<claims>")
+    assert "AGENTS.md" in sent.split("<code>")[1] and "logo.png" not in sent  # here the rule files are just files
+    text = markdown(report)
+    assert "The claim is wrong" in text and "Claim: `index.html` line 1" in text
+    with pytest.raises(ValueError, match="whole repositories"):
+        build(str(repo), "main", claims=str(site))

@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import re
 
-from sayswho.models import VERDICTS, Finding, Quote, Report
+from sayswho.models import CLAIM_VERDICTS, VERDICTS, Finding, Quote, Report
 
 MARKER = "<!-- sayswho -->"
 FAILED_MARKER = "<!-- sayswho:failed -->"
@@ -32,9 +32,10 @@ def _cite(label: str, quote: Quote) -> list[str]:
     return [where, fence(quote.text)]
 
 
-def _finding(number: int, finding: Finding) -> list[str]:
-    out = [f"### {number}. {VERDICTS[finding.verdict]}", prose(finding.reason)]
-    out += _cite("Rule", finding.rule) + _cite("Code", finding.code)
+def _finding(number: int, finding: Finding, claims: bool) -> list[str]:
+    titles = CLAIM_VERDICTS if claims else VERDICTS
+    out = [f"### {number}. {titles[finding.verdict]}", prose(finding.reason)]
+    out += _cite("Claim" if claims else "Rule", finding.rule) + _cite("Code", finding.code)
     if finding.fix and finding.wrong_side:
         out += [f"Suggested fix in {code_name(finding.wrong_side.path)}:", fence(finding.fix)]
     return out
@@ -55,14 +56,14 @@ def markdown(report: Report) -> str:
             f"**Not reviewed: {names}** (too large or not text). Split it, or leave it out on purpose with `exclude`."
         )
     for number, finding in enumerate(report.findings, 1):
-        out += _finding(number, finding)
+        out += _finding(number, finding, report.claims)
     if report.unverified and not report.findings:
         out.append(
             f"{report.unverified} answers quoted text that is not in these files, so nothing is proven either way. "
             "Run the check again, or look by hand."
         )
     elif not report.findings and not report.not_read:
-        out.append("The code and the written rules agree.")
+        out.append(f"The code and the {'claims' if report.claims else 'written rules'} agree.")
     usage = report.usage
     dropped = f", {report.unverified} unproven answers dropped" if report.unverified else ""
     dropped += f", {report.left_out} changed files left out on purpose" if report.left_out else ""

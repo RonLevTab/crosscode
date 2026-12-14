@@ -12,6 +12,7 @@ from sayswho.corpus import Corpus
 from sayswho.models import VERDICTS, Usage
 
 PROMPT = Path(__file__).with_name("prompt.md")
+CLAIMS_PROMPT = PROMPT.with_name("claims.md")
 TEXT_FIELDS = ("rule_file", "rule_quote", "code_file", "code_quote", "reason", "fix")
 
 _ITEM = {
@@ -34,8 +35,9 @@ Client = Callable[..., tuple[str, Usage]]
 def messages(corpus: Corpus) -> list[dict[str, str]]:
     """Instructions and repository first and unchanged, so they are cached; the task last."""
     task = f"Review this change.\n{corpus.change}" if corpus.change else "Check the whole repository."
+    prompt = CLAIMS_PROMPT if corpus.claims else PROMPT
     return [
-        {"role": "system", "content": PROMPT.read_text(encoding="utf-8")},
+        {"role": "system", "content": prompt.read_text(encoding="utf-8")},
         {"role": "user", "content": corpus.repo},
         {"role": "user", "content": task},
     ]

@@ -47,7 +47,7 @@ def blamed(root: str, ref: str, path: str, text: str, line: int) -> Quote:
 
 def verify(corpus: Corpus, raw: list[dict]) -> tuple[list[Finding], int]:
     """The proven findings, and how many were dropped. Rules are looked up where they were read, code at head."""
-    rules = read_files(corpus.root, corpus.rules_ref, corpus.rules)
+    rules = read_files(corpus.rules_root, corpus.rules_ref, corpus.rules)
     code = read_files(corpus.root, corpus.head, sorted({item["code_file"] for item in raw}))
     found: dict[tuple, Finding] = {}
     dropped = 0
@@ -61,7 +61,7 @@ def verify(corpus: Corpus, raw: list[dict]) -> tuple[list[Finding], int]:
         found.setdefault(
             (rule_path, rule_line, code_path, code_line),
             Finding(
-                rule=blamed(corpus.root, corpus.rules_ref, rule_path, rule_quote, rule_line),
+                rule=blamed(corpus.rules_root, corpus.rules_ref, rule_path, rule_quote, rule_line),
                 code=blamed(corpus.root, corpus.head, code_path, code_quote, code_line),
                 verdict=item["verdict"],
                 reason=item["reason"].strip(),

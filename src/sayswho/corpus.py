@@ -126,6 +126,11 @@ class Corpus:
     rules_changed: list[str] = field(default_factory=list)
     not_read: list[str] = field(default_factory=list)  # changed files that should be reviewed and could not be
     left_out: int = 0  # changed files left out on purpose: secrets, lockfiles, binaries, vendored, excluded
+    claims: str = ""  # another repository (a website, docs) whose statements take the place of the rules
+
+    @property
+    def rules_root(self) -> str:
+        return self.claims or self.root
 
     @property
     def tokens(self) -> int:
@@ -177,12 +182,17 @@ def build(
     accept_rules: bool = False,
     exclude: Sequence[str] = (),
     only: Collection[str] | None = None,
+    claims: str | None = None,
 ) -> Corpus:
     """Without ``base``, the repository at ``head``. With it, the repository at ``base`` plus the change to ``head``;
     the rules then come from ``base``, so a change cannot pass by editing them (unless ``accept_rules``).
 
     ``scope="changed"`` and ``only`` send part of the code beside the rules: the baselines the evaluation compares with.
+
+    With ``claims``, what that repository says takes the place of the rules, and every file of this one is evidence.
     """
+    if claims and base:
+        raise ValueError("--claims checks whole repositories; leave out --base")
     if scope == "changed" and not base:
         raise ValueError("--scope changed needs --base")
     repo_ref = base or head
@@ -192,17 +202,21 @@ def build(
         names = git_text(root, "diff", "--name-only", "--no-renames", "-z", f"{base}...{head}").split("\0")
         changed = [p for p in names if p and not is_left_out(p, exclude)]
         left_out = sum(bool(p) for p in names) - len(changed)
-    rules_ref = head if accept_rules else repo_ref
-    rules = [p for p in list_files(root, rules_ref, exclude) if is_rule(p)]
-    code = [p for p in list_files(root, repo_ref, exclude) if not is_rule(p) and (scope == "repo" or p in changed)]
-    code = [p for p in code if only is None or p in only]
-    rule_texts = read_files(root, rules_ref, rules)
-    if unread := [p for p in rules if p not in rule_texts]:  # judging without a rule would look like passing it
+    rules_root = claims or root
+    rules_ref = "HEAD" if claims else head if accept_rules else repo_ref
+    rules = [p for p in list_files(rules_root, rules_ref, exclude) if claims or is_rule(p)]
+    code = [p for p in list_files(root, repo_ref, exclude) if claims or not is_rule(p)]
+    code = [p for p in code if (scope == "repo" or p in changed) and (only is None or p in only)]
+    rule_texts = read_files(rules_root, rules_ref, rules)
+    if claims:
+        rules = list(rule_texts)  # a website has files that are not text; a rule document must be read
+    elif unread := [p for p in rules if p not in rule_texts]:  # judging without a rule would look like passing it
         names = ", ".join(unread)
         raise ValueError(f"cannot read the rule document {names} (too large or not text); shorten or --exclude it")
     change, not_read = _change(root, base, head, changed) if base and changed else ("", [])
+    said = "claims" if claims else "rules"
     repo = (
-        f"<rules>\n{_blocks(rule_texts)}</rules>\n"
+        f"<{said}>\n{_blocks(rule_texts)}</{said}>\n"
         f"<code>\n{_blocks(read_files(root, repo_ref, code))}</code>\n"
         f"<history>\n{_history(root, repo_ref, exclude)}\n</history>\n"
     )
@@ -216,9 +230,11 @@ def build(
         rules_changed=[] if accept_rules else [p for p in changed if is_rule(p)],
         not_read=not_read,
         left_out=left_out,
+        claims=claims or "",
     )
     if not rules:
-        raise ValueError("no rule documents found (AGENTS.md, CLAUDE.md, plan.md, memory/, docs/adr/ ...)")
+        where = f"in {claims}" if claims else "(AGENTS.md, CLAUDE.md, plan.md, memory/, docs/adr/ ...)"
+        raise ValueError(f"no {'readable files' if claims else 'rule documents'} found {where}")
     if corpus.tokens > MAX_TOKENS:
         limit = f"about {corpus.tokens:,} tokens, over the {MAX_TOKENS:,} limit of one request"
         raise ValueError(f"{limit}; leave folders out with --exclude")
