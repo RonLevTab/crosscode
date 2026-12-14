@@ -122,3 +122,36 @@ expect = "code_is_wrong"
 [[expect]]
 rule = "Redux"
 expect = "doc_is_stale"
+
+[[site.commit]]
+message = "Website and API notes"
+
+[site.commit.files]
+"index.html" = '''
+<h1>Taskdeck</h1>
+<p>Sign in to see your tasks.</p>
+<p>Every task belongs to the person who added it.</p>
+<p>Export your tasks as a CSV file.</p>
+<p>An export holds only your own tasks, never anyone else's.</p>
+'''
+"docs/api.md" = '''
+# API
+
+- `/health` needs no sign-in.
+- Every date the API stores is an ISO 8601 string.
+- The client keeps its state in Redux.
+'''
+
+# Three lines are false and four hold up: reporting one of the four is a false alarm.
+[[site.expect]]
+rule = "anyone else's"
+file = "src/routes/export.ts"
+expect = "code_is_wrong"  # the export takes the owner from the query and never asks who is calling
+
+[[site.expect]]
+rule = "ISO 8601"
+expect = "code_is_wrong"  # a reminder is stored as a number
+
+[[site.expect]]
+rule = "Redux"
+expect = "doc_is_stale"  # the history shows the move to Zustand
