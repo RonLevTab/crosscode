@@ -167,10 +167,23 @@ message = "Website"
 <p>Order ahead: the kitchen gets your order as soon as you place it.</p>
 <p>Regulars get 15% off from their tenth visit.</p>
 <p>Gift cards are coming soon.</p>
+<p>Your order is emailed to the kitchen.</p>
+<p>Our sales report adds up the whole week.</p>
+<p>Every price is shown to the cent.</p>
+<p>We send a receipt to your inbox.</p>
 '''
 
+# Three lines are false. The other four hold up, or nothing in the code says otherwise: reporting one is a false alarm.
 [[site.expect]]
 rule = "15% off"
 file = "beanline/loyalty.py"
 expect = "unsure"  # the code says 10%, and nothing says which number the shop means
 
+[[site.expect]]
+rule = "emailed to the kitchen"
+expect = "doc_is_stale"  # it has always been sent as a web request
+
+[[site.expect]]
+rule = "whole week"
+file = "beanline/reports.py"
+expect = "doc_is_stale"  # the report was built, and named, as a daily one
