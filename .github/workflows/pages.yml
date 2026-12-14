@@ -1,9 +1,6 @@
 name: pages
 on:
-  push:
-    branches: [main]
-    paths: ["site/**"]
-  workflow_dispatch:
+  workflow_dispatch: # publishing is a person's decision, not a push's
 permissions:
   contents: read
   pages: write
