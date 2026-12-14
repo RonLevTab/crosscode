@@ -4,14 +4,14 @@
 
 ## SaysWho: failed
 
-### 1. The claim is wrong
+### 1. Unclear: a person should decide
 
-The page promises 15% off, but the loyalty code applies a 0.9 multiplier, which is 10% off.
+The page promises 15% off, but the loyalty code applies a 10% discount (total * 0.9) from the tenth visit. Nothing in the history says which number the team meant, and the same code also returns a float for money, against the integer-cents rule in AGENTS.md.
 
 Claim: `index.html` line 3, commit a5f91dee (2026-12-14)
 
 ```
-<p>Regulars get 15% off from their tenth visit.</p>
+Regulars get 15% off from their tenth visit.
 ```
 
 Code: `beanline/loyalty.py` line 6, commit cb775051 (2026-12-14)
@@ -21,11 +21,5 @@ Code: `beanline/loyalty.py` line 6, commit cb775051 (2026-12-14)
         return total * 0.9
 ```
 
-Suggested fix in `index.html`:
-
-```
-<p>Regulars get 10% off from their tenth visit.</p>
-```
-
-<sub>1,437 tokens read in one request (0 cached), $0.002, 74s. Written by an AI (SubQ Savant): check it before acting.</sub>
+<sub>1,473 tokens read in one request (0 cached), $0.001, 14s. Written by an AI (SubQ Savant): check it before acting.</sub>
 

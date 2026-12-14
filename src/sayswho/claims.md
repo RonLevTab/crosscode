@@ -4,7 +4,7 @@ Find every claim that the code contradicts, and decide which side is wrong.
 
 - `doc_is_stale`: the claim is wrong. The product does not work that way, or no longer does, and the text should change.
 - `code_is_wrong`: the claim is what the team intends, and the code fails to do it.
-- `unsure`: the evidence points both ways.
+- `unsure`: the evidence points both ways, or nothing in the code or its history shows which of the two the team means, such as two different prices or limits with no commit that explains the change. A person decides.
 
 How to judge:
 

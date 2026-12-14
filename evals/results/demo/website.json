@@ -1,0 +1,36 @@
+{
+  "findings": [
+    {
+      "rule": {
+        "path": "index.html",
+        "text": "Regulars get 15% off from their tenth visit.",
+        "line": 3,
+        "commit": "a5f91dee",
+        "date": "2026-12-14"
+      },
+      "code": {
+        "path": "beanline/loyalty.py",
+        "text": "    if visits >= 10:\n        return total * 0.9",
+        "line": 6,
+        "commit": "cb775051",
+        "date": "2026-12-14"
+      },
+      "verdict": "unsure",
+      "reason": "The page promises 15% off, but the loyalty code applies a 10% discount (total * 0.9) from the tenth visit. Nothing in the history says which number the team meant, and the same code also returns a float for money, against the integer-cents rule in AGENTS.md.",
+      "fix": ""
+    }
+  ],
+  "unverified": 0,
+  "rules_changed": [],
+  "usage": {
+    "prompt": 1473,
+    "cached": 0,
+    "output": 708,
+    "seconds": 14.5
+  },
+  "not_read": [],
+  "left_out": 0,
+  "claims": true,
+  "cost_usd": 0.0005,
+  "passed": false
+}

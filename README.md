@@ -87,8 +87,8 @@ uvx --from git+https://github.com/RonLevTab/sayswho sayswho check --repo ../prod
 ```
 
 On an invented coffee shop ([its spec](evals/fake/beanline.toml)) the
-[real report](evals/results/demo/website.md) reads: "The page promises 15% off, but the loyalty code applies a 0.9
-multiplier, which is 10% off." This checks whole repositories only, has its own instructions
+[real report](evals/results/demo/website.md) says the page promises 15% off while the code gives 10%, and that a person
+should decide which was meant. This checks whole repositories only, has its own instructions
 ([`claims.md`](src/sayswho/claims.md)), and is not part of the measurements below.
 
 ## How it uses Savant
