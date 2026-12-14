@@ -5,6 +5,9 @@
 Your coding agent's rules against your code: every mismatch, with proof. Built on [SubQ Savant](https://subq.ai).
 It also checks [what your website or docs say](#your-website-and-docs-too) against the code.
 
+**It runs in CI, inside your coding agent's loop.** The agent pushes, CrossCode reads the whole repository and fails the
+check where docs and code don't match, the agent reads the review, makes them match and pushes again, until it is green.
+
 Coding agents obey `CLAUDE.md`, `AGENTS.md`, ADRs, `plan.md` and memory files. Code moves and those files don't, or an
 agent breaks a rule and nobody notices. CrossCode reads the whole repository in one request and flags where the two
 don't match, quoting both. Which one to change is yours to decide. It has read 50 popular projects this way, and up to

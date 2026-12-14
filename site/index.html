@@ -38,6 +38,8 @@
   <p class="lead">Your CLAUDE.md says one thing. Your code does another. CrossCode flags where they don't match.</p>
   <p>Your coding agent's rules against your code: every mismatch, with proof. Built on SubQ Savant. It also checks what
   your website or docs say against the code.</p>
+  <p><strong>It runs in CI, inside your coding agent's loop.</strong> The agent pushes, CrossCode fails the check where
+  docs and code don't match, the agent reads the review and pushes again, until it is green.</p>
   <p>Coding agents obey <code>CLAUDE.md</code>, <code>AGENTS.md</code>, ADRs and memory files. Code moves and those
   files don't, or an agent breaks a rule and nobody notices. CrossCode reads the whole repository in one request, finds
   where the two don't match, quoting both.
