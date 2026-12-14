@@ -81,13 +81,12 @@ def compose() -> array:
     for scene, seconds in zip(plan, lengths, strict=True):
         if start:
             add(track, start - 0.22, change, 0.28)
-        for mark in scene.marks:
-            add(track, start + mark.at, tone(0.6, 1046.5, 7), 0.16)
-            add(track, start + mark.at + 0.07, tone(0.6, 1567.98, 7), 0.1)
-        for line in scene.lines:
-            if line.count is not None:  # a number counting up: ticks that climb
-                for step in range(12):
-                    add(track, start + line.at + step * 0.095, tone(0.05, 600 + 60 * step, 60), 0.09)
+        for when in scene.chimes:
+            add(track, start + when, tone(0.6, 1046.5, 7), 0.16)
+            add(track, start + when + 0.07, tone(0.6, 1567.98, 7), 0.1)
+        for when in scene.counts:  # a number counting up: ticks that climb
+            for step in range(12):
+                add(track, start + when + step * 0.095, tone(0.05, 600 + 60 * step, 60), 0.09)
         start += seconds
 
     for pitch in (110.0, 220.0, 261.63, 329.63, 440.0):
