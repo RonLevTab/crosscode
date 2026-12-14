@@ -236,7 +236,7 @@ def cross_file_finding(folder: Path) -> dict:
 Scene = Callable[[Theme], tuple[list[Item], float]]
 
 
-def scenes(bench: dict, issues: list[str], final: Path, others: Path | None) -> list[Scene]:
+def scenes(bench: dict, issues: list[str], final: Path) -> list[Scene]:
     found = cross_file_finding(final)
     said = next(f for f in load(RESULTS / "demo/website.json")["findings"] if "15% off" in f["rule"]["text"])
     own = load(RESULTS / "own.json")
@@ -261,9 +261,9 @@ def scenes(bench: dict, issues: list[str], final: Path, others: Path | None) -> 
         ]
         rows[-1] = (*rows[-1][:3], 50)
         rows += [
-            (still(huge("AGENTS OBEY THEM.", t.fg)), 0.9, "rise"),
+            (still(huge("AGENTS CAN OBEY THEM.", t.fg)), 0.9, "rise"),
             (still(huge("EVEN WHEN STALE.", t.red)), 1.7, "slam", 36),
-            (still(text("9 times in 10, in one 2026 preprint study", body(36), t.dim)), 2.5, "rise"),
+            (still(text("9 times in 10, on small projects in one 2026 preprint", body(36), t.dim)), 2.5, "rise"),
         ]
         return column(rows), 4.2
 
@@ -272,7 +272,7 @@ def scenes(bench: dict, issues: list[str], final: Path, others: Path | None) -> 
             (still(huge("THE WHOLE REPO.", t.fg)), 0.05, "slam"),
             (still(huge("ONE REQUEST.", t.fg)), 0.5, "slam", 20),
             (counter(3.3, t.green, 260, "{:.1f}M"), 1.1, "pop", 0),
-            (still(text("tokens fit, with SubQ Savant", body(44), t.fg)), 1.3, "rise", 40),
+            (still(text("token limit per request, with SubQ Savant", body(44), t.fg)), 1.3, "rise", 40),
             (still(text("It says which side is wrong, and quotes both.", body(40), t.dim)), 2.4, "rise"),
         ]
         return column(rows), 4.4
@@ -331,7 +331,7 @@ def scenes(bench: dict, issues: list[str], final: Path, others: Path | None) -> 
     def startup(t: Theme) -> tuple[list[Item], float]:
         confirmed = "All confirmed." if own["confirmed"] == own["found"] else f"{own['confirmed']} confirmed."
         rows = [
-            (still(huge("ON A REAL STARTUP", t.fg)), 0.05, "slam"),
+            (still(huge("ON OUR OWN STARTUP", t.fg)), 0.05, "slam"),
             (still(text("app + website, one request", body(44), t.dim)), 0.6, "rise", 20),
             (counter(own["tokens"] / 1e6, t.fg, 190, "{:.1f}M tokens"), 1.0, "pop", 30),
             (still(huge(f"{own['found']} MISMATCHES", t.red)), 2.2, "slam", 16),
@@ -363,7 +363,10 @@ def scenes(bench: dict, issues: list[str], final: Path, others: Path | None) -> 
         return column([(still(huge("WHAT WAS WRONG", t.fg)), 0.05, "slam", 50), (bars(t, pairs), 0.6, "rise")]), 5.0
 
     def examples(t: Theme) -> tuple[list[Item], float]:
-        rows = [(still(huge("FOR EXAMPLE", t.fg)), 0.05, "slam", 46)]
+        rows = [
+            (still(huge("FOR EXAMPLE", t.fg)), 0.05, "slam", 10),
+            (still(text("in our words", body(34), t.dim)), 0.2, "rise", 34),
+        ]
         rows += [
             (still(card(t, f"{n + 1}", issue, 40, "segoeui.ttf")), 0.5 + 1.5 * n, "left" if n % 2 == 0 else "right", 30)
             for n, issue in enumerate(issues)
@@ -395,23 +398,6 @@ def scenes(bench: dict, issues: list[str], final: Path, others: Path | None) -> 
             rows.append((still(huge(line, colour, 130)), 0.8 + i, "slam", 30))
         return column(rows), 5.0
 
-    def entries(t: Theme) -> tuple[list[Item], float]:
-        data = load(others)
-        eyes = Image.new("RGBA", (180, 180))
-        ImageDraw.Draw(eyes).text((10, 0), "👀", font=face(140, "seguiemj.ttf"), embedded_color=True)
-        rows = [
-            (still(huge("AND… ON THIS CONTEST", t.fg)), 0.05, "slam", 0),
-            (still(eyes), 0.6, "pop", 0),
-            (counter(data["entries"], t.green, 300), 0.9, "pop", 0),
-            (still(huge("ENTRIES", t.fg, 110)), 1.5, "slam", 36),
-            (
-                still(text(f"{data['real']} real disagreements, of {data['checked']} checked", face(46), t.fg)),
-                2.4,
-                "rise",
-            ),
-        ]
-        return column(rows), 5.0
-
     def closing(t: Theme) -> tuple[list[Item], float]:
         rows = [
             (still(huge("SaysWho", t.green, 240)), 0.05, "slam", 10),
@@ -425,8 +411,6 @@ def scenes(bench: dict, issues: list[str], final: Path, others: Path | None) -> 
     out += [harmless, action, website, startup, ran, results, kinds, examples]
     if compared["projects"] >= 10:  # fewer is too few to compare
         out.append(pieces)
-    if others:
-        out.append(entries)
     return [*out, itself, closing]
 
 
@@ -448,11 +432,10 @@ def main() -> None:
     args.add_argument("--bench", type=Path, default=RESULTS / "bench.json")
     args.add_argument("--issues", type=Path, default=ROOT / "launch/issues.json")
     args.add_argument("--final", type=Path, default=RESULTS / "final")
-    args.add_argument("--entries", type=Path, help="add a scene with these counts from other contest entries")
     args.add_argument("--out", type=Path, default=ROOT / "runs/video/sayswho-demo.mp4")
     args.add_argument("--stills", type=Path, help="write one full picture per scene here instead of a video")
     opts = args.parse_args()
-    plan = scenes(load(opts.bench), load(opts.issues), opts.final, opts.entries)
+    plan = scenes(load(opts.bench), load(opts.issues), opts.final)
     if opts.stills:
         opts.stills.mkdir(parents=True, exist_ok=True)
         for number, now, seconds, frame in play(plan):

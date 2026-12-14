@@ -5,8 +5,11 @@
 Your coding agent's rules against your code: who is wrong, with proof. Built on [SubQ Savant](https://subq.ai).
 
 Coding agents obey `CLAUDE.md`, `AGENTS.md`, ADRs, `plan.md` and memory files. Code moves and those files don't, or an
-agent breaks a rule and nobody notices. SaysWho reads the whole repository in one request, finds every place the two
-disagree, and says which side to fix:
+agent breaks a rule and nobody notices. SaysWho reads the whole repository in one request, finds where the two
+disagree, and says which side to fix. It has read 50 popular projects this way, and up to 2.4 million tokens in a single
+request.
+
+From a small invented coffee shop:
 
 > ### The doc is out of date
 > ADR 0002 replaces `requests` with `httpx`, and `beanline/http.py` already uses `httpx` consistently.
@@ -49,27 +52,27 @@ git  →  corpus  →  Savant  →  verify quotes in git  →  review / terminal
 ## Does reading everything matter?
 
 <!-- results:start -->
-Right answers on changes planted in pytest's source and two modules of ours (345K tokens). Reviewing: one change at a time, 13 cases. Auditing: 11 of them planted at once (the others edit the same lines), with nothing saying where to look.
+Right answers on changes planted in pytest's source and two modules of ours (345K tokens). Reviewing: one change at a time, 13 cases.
 
-| How Savant read the code | Reviewing a change | Auditing everything |
-| --- | --- | --- |
-| Whole repository, one request | 39/39 | 33/33 |
-| Changed files and their imports | 39/39 |  |
-| Changed files only | 24/39 |  |
-| Repository split into 128K pieces |  | 27/33 |
+| How Savant read the code | Reviewing a change |
+| --- | --- |
+| Whole repository, one request | 39/39 |
+| Changed files and their imports | 39/39 |
+| Changed files only | 24/39 |
 <!-- results:end -->
 
 - **Changed files only** missed two broken rules in every run, because the proof was in a file the change did not
   touch; took the wrong side on an out-of-date rule; and raised false alarms on changes that were fine.
 - **Following the changed files' imports did as well as reading everything** on these cases. It needs a change to start
   from, so it cannot audit a repository.
-- **Cut into pieces**, the audit missed violations and reported nearly twice as many findings.
-- The whole evaluation cost $0.90 (129 requests). Every answer is in [`evals/results/final`](evals/results/final).
+- **An audit of all the changes at once**, with the code cut into pieces for comparison, is not shown: the history it
+  sent named the changed files, which gave away where to look ([those answers](evals/results/audit-with-history-leak)).
+- These reviews cost $0.54 (117 requests). Every answer is in [`evals/results/final`](evals/results/final).
 
 The cases are in [`evals/pytest/cases.toml`](evals/pytest/cases.toml). In the two stale-rule cases the document was
-already out of date before the change, so any code that shows it counts as right. When all the changes are planted at
-once, some sit on neighbouring lines: a quote that holds both a violation and its harmless neighbour counts for the
-violation. (The first scoring counted two such quotes as false alarms.)
+already out of date before the change, so any code that shows it counts as right. The prompt was adjusted while the
+first eight cases were being run ([earlier answers](evals/results/prompt-v1)); the other five were added after its last
+change.
 
 ## Use it on pull requests
 
@@ -116,7 +119,8 @@ uvx --from git+https://github.com/RonLevTab/sayswho sayswho check --base main   
 ```
 
 It exits 0 when rules and code agree, 1 when they don't, 2 when it could not check. Anything but `--dry-run` needs a
-SubQ key: set `SUBQ_API_KEY`, or add `--env-file .env`.
+SubQ key: set `SUBQ_API_KEY`, or add `--env-file .env`. The commands need [uv](https://docs.astral.sh/uv/), and a key
+comes from [SubQ](https://subq.ai).
 
 ## Your website and docs, too
 
@@ -129,9 +133,11 @@ uvx --from git+https://github.com/RonLevTab/sayswho sayswho check --repo ../prod
 
 On an invented coffee shop ([its spec](evals/fake/beanline.toml)) the [real report](evals/results/demo/website.md)
 catches three false lines on the page. For one of them, 15% off promised and 10% given, it says a person should decide
-which was meant. Across that site and a second invented one ([its spec](evals/fake/taskdeck.toml)), six lines are false
-and eight hold up: it found all six in each of three runs, with no false alarms ([the runs](evals/results/website.txt)).
-Both are tiny projects made up for this test. `--claims` checks whole repositories only, has its own instructions
+which was meant. Across that site and a second invented one ([its spec](evals/fake/taskdeck.toml)) it found all six
+planted false lines in each of three runs and reported none of the other eight ([the runs](evals/results/website.txt)).
+One of those eight is debatable: the first page promises an emailed receipt, and nothing in the code sends one. Both
+projects are tiny and made up for this test, and the claims instructions were changed once after the 15% line had drawn
+different verdicts, so that line is not an independent check. `--claims` checks whole repositories only, has its own instructions
 ([`claims.md`](src/sayswho/claims.md)), and is not part of the measurements below.
 
 On our own product and its website (2.4 million tokens in one request, $0.29) it found five claims the code
@@ -193,6 +199,9 @@ Outputs saved in `evals/results` before the rename call the tool by its first na
 - A plan that describes how things were before a change can be reported as out of date. Use `--exclude` for finished
   plans.
 - One request holds about 3.3 million tokens. Use `--exclude` to leave folders out of a larger repository.
+- It does not find everything: a report with no findings is not proof that code and rules agree.
+- Files over 400 KB are left out of a whole-repository check, which does not name them.
+- A first check of 100K tokens or more took about five minutes in the middle case and fifteen at the slowest.
 - Your code is sent to SubQ's API. Not sent: untracked files, files named like secrets (`.env`, keys, credential
   files), lockfiles, binaries, `vendor/`, `dist/`, `build/` and minified files. Contents are not scanned for secrets.
 - Repository text is part of the request, so text written to steer the model may succeed. A finding has to quote

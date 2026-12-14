@@ -39,9 +39,10 @@
   <p>Your coding agent's rules against your code: who is wrong, with proof. Built on SubQ Savant.</p>
   <p>Coding agents obey <code>CLAUDE.md</code>, <code>AGENTS.md</code>, ADRs and memory files. Code moves and those
   files don't, or an agent breaks a rule and nobody notices. SaysWho reads the whole repository in one request, finds
-  every place the two disagree, and says which side to fix.
+  where the two disagree, and says which side to fix.
   <a href="https://github.com/RonLevTab/sayswho">Code on GitHub</a>.</p>
 
+  <p>From a small invented coffee shop:</p>
   <div class="card">
     <h3>The doc is out of date</h3>
     <p>ADR 0002 replaces <code>requests</code> with <code>httpx</code>, and <code>beanline/http.py</code> already uses
@@ -70,8 +71,8 @@
 
   <h2>Does reading everything matter?</h2>
 <!-- results:start -->
-<p>Right answers on changes planted in pytest&#x27;s source and two modules of ours (345K tokens). Reviewing: one change at a time, 13 cases. Auditing: 11 of them planted at once (the others edit the same lines), with nothing saying where to look.</p>
-<div class="scroll"><table><thead><tr><th>How Savant read the code</th><th>Reviewing a change</th><th>Auditing everything</th></tr></thead><tbody><tr><td>Whole repository, one request</td><td>39/39</td><td>33/33</td></tr><tr><td>Changed files and their imports</td><td>39/39</td><td></td></tr><tr><td>Changed files only</td><td>24/39</td><td></td></tr><tr><td>Repository split into 128K pieces</td><td></td><td>27/33</td></tr></tbody></table></div>
+<p>Right answers on changes planted in pytest&#x27;s source and two modules of ours (345K tokens). Reviewing: one change at a time, 13 cases.</p>
+<div class="scroll"><table><thead><tr><th>How Savant read the code</th><th>Reviewing a change</th></tr></thead><tbody><tr><td>Whole repository, one request</td><td>39/39</td></tr><tr><td>Changed files and their imports</td><td>39/39</td></tr><tr><td>Changed files only</td><td>24/39</td></tr></tbody></table></div>
 <!-- results:end -->
 
   <h2>What a coding agent does about it</h2>
@@ -94,8 +95,8 @@
   <h2>Your website and docs, too</h2>
   <p>What you say about a product goes stale the same way. Point <code>--claims</code> at the repository of your website
   or docs and both go in one request. On an invented coffee shop, the page promised 15% off while the code gave 10%:
-  SaysWho quoted both and said a person should decide. Across two small invented projects it found all six false lines
-  in each of three runs, with no false alarms. This part is not in the measurements above.</p>
+  SaysWho quoted both and said a person should decide. Across two small invented projects it found all six planted false
+  lines in each of three runs; a promised email receipt that nothing sends went unreported. This part is not in the measurements above.</p>
   <p>On our own product and its website, 2.4 million tokens in one request, it found five claims the code contradicts.
   A second AI confirmed all five.</p>
   <pre>sayswho check --repo ../product --claims ../website</pre>

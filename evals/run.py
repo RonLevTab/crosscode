@@ -85,7 +85,8 @@ def plant_all(root: Path, cases: list[dict]) -> list[dict]:
         except ValueError:
             continue
         planted.append(case)
-    commit(root, "Assorted changes")
+    git(root, "add", "-A")
+    git(root, "commit", "-q", "--amend", "--no-edit")  # a commit of their own would name the files in the history
     return planted
 
 

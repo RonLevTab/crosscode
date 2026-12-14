@@ -61,6 +61,8 @@ def table(folder: Path, cases: list[dict], planted: list[dict], pieces: int) -> 
         audit = audit_count(folder, planted, pieces, arm) if arm in ("whole", "chunked") else ""
         if review or audit:
             rows.append([name, review, audit])
+    if not any(row[2] for row in rows[1:]):  # no complete audit: leave the column out
+        rows = [row[:2] for row in rows]
     return rows
 
 
@@ -141,9 +143,13 @@ def main() -> None:
     tokens = max(load(p)["usage"]["prompt"] for p in final.glob("*-whole-*.json"))
     note = (
         f"Right answers on changes planted in pytest's source and two modules of ours ({tokens // 1000}K tokens). "
-        f"Reviewing: one change at a time, {len(cases)} cases. Auditing: {len(planted)} of them planted at once "
-        "(the others edit the same lines), with nothing saying where to look."
+        f"Reviewing: one change at a time, {len(cases)} cases."
     )
+    if len(rows[0]) == 3:
+        note += (
+            f" Auditing: {len(planted)} of them planted at once (the others edit the same lines), "
+            "with nothing saying where to look."
+        )
     markdown = {"results": f"{note}\n\n{markdown_table(rows)}"}
     html = {"results": f"<p>{escape(note)}</p>\n{html_table(rows)}", "example": example(final)}
     if (RESULTS / "bench.json").exists():
