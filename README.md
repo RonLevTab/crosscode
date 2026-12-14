@@ -53,25 +53,25 @@ git  →  corpus  →  Savant  →  verify quotes in git  →  review / terminal
 ## Does reading everything matter?
 
 <!-- results:start -->
-Right answers on changes planted in pytest's source and two modules of ours (345K tokens). Reviewing: one change at a time, 13 cases. Auditing: 11 of them planted at once (the others edit the same lines), with nothing saying where to look, one run.
+Right answers on changes planted in pytest's source and two modules of ours (345K tokens). Reviewing: one change at a time, 13 cases. Auditing: 11 of them planted at once (the others edit the same lines), with nothing saying where to look, 2 runs.
 
 | How Savant read the code | Reviewing a change | Auditing everything |
 | --- | --- | --- |
-| Whole repository, one request | 39/39 | 11/11 |
+| Whole repository, one request | 39/39 | 22/22 |
 | Changed files and their imports | 39/39 |  |
 | Changed files only | 24/39 |  |
-| Repository split into 128K pieces |  | 9/11 |
+| Repository split into 128K pieces |  | 18/22 |
 <!-- results:end -->
 
 - **Changed files only** missed two broken rules in every run, because the proof was in a file the change did not
   touch; took the wrong side on an out-of-date rule; and raised false alarms on changes that were fine.
 - **Following the changed files' imports did as well as reading everything** on these cases. It needs a change to start
   from, so it cannot audit a repository.
-- **Auditing all the changes at once** (one run), reading everything got all 11 right and the code cut into three
-  pieces missed two. The pieces also reported more outside the planted changes, 10 findings to 2, and some of those look
-  like real breaks that the whole read did not mention. An earlier audit was discarded because the history it sent named
-  the changed files ([those answers](evals/results/audit-with-history-leak)).
-- The reviews and this audit cost $0.69 (121 requests). Every answer is in [`evals/results/final`](evals/results/final).
+- **Auditing all the changes at once** (two runs), reading everything got all 11 right both times, and the code cut into
+  three pieces missed the same two both times. The pieces also reported more outside the planted changes, 10 and 16
+  findings to 2, and some of those look like real breaks that the whole read did not mention. An earlier audit was
+  discarded because the history it sent named the changed files ([those answers](evals/results/audit-with-history-leak)).
+- The reviews and this audit cost $0.82 (125 requests). Every answer is in [`evals/results/final`](evals/results/final).
 
 The cases are in [`evals/pytest/cases.toml`](evals/pytest/cases.toml). In the two stale-rule cases the document was
 already out of date before the change, so any code that shows it counts as right. When all the changes are planted at
