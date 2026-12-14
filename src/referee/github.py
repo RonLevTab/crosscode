@@ -81,12 +81,14 @@ def added_lines(root: str, base: str, head: str, path: str) -> set[int]:
 def suggestions(root: str, pr: PullRequest, findings: list[Finding]) -> list[dict]:
     """One-click fixes, only where GitHub can apply them: the wrong lines are ones this change wrote."""
     comments = []
+    taken: set[tuple[str, int]] = set()  # GitHub cannot apply two suggestions to one line
     for finding in findings:
         side = finding.wrong_side
         if not side or not finding.fix:
             continue
         first, last = side.line, side.line + side.text.count("\n")
-        if not set(range(first, last + 1)) <= added_lines(root, pr.base, pr.head, side.path):
+        span = set(range(first, last + 1))
+        if not span <= added_lines(root, pr.base, pr.head, side.path) or taken & {(side.path, n) for n in span}:
             continue
         lines = read_files(root, pr.head, [side.path]).get(side.path, "").split("\n")[first - 1 : last]
         current_text = "\n".join(lines)
@@ -97,6 +99,7 @@ def suggestions(root: str, pr: PullRequest, findings: list[Finding]) -> list[dic
         if last > first:
             comment |= {"start_line": first, "start_side": "RIGHT"}
         comments.append(comment)
+        taken |= {(side.path, n) for n in span}
     return comments
 
 

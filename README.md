@@ -55,7 +55,7 @@ jobs:
           # exclude: tests/fixtures  *.sql
 ```
 
-What happens:
+What happens (real reviews from a demo repository are in [`evals/results/demo`](evals/results/demo/reviews.md)):
 
 - A coding agent pushes and opens a pull request. Referee reviews it and fails the check if rules and code disagree.
 - Where the wrong lines are ones the pull request wrote, the fix is a one-click suggestion.

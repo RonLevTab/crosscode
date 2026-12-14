@@ -92,6 +92,22 @@ def test_suggestion_only_on_lines_the_change_wrote(repo):
     assert github.suggestions(str(repo), pr, check(str(repo), git_base, client=stale).findings) == []
 
 
+def test_suggestions_never_overlap(repo):
+    commit(repo, "greet", {"greet.py": "def greet():\n    print(1)\n"})
+    base = {
+        "code_file": "greet.py",
+        "rule_file": "AGENTS.md",
+        "verdict": "code_is_wrong",
+        "reason": "r",
+        "fix": "x = 1",
+    }
+    both = base | {"rule_quote": "Use the logger, never print.", "code_quote": "def greet():\n    print(1)"}
+    one = base | {"rule_quote": "Money is stored in integer cents, never floats.", "code_quote": "    print(1)"}
+    findings = check(str(repo), "main", client=answer(both, one)).findings
+    assert len(findings) == 2
+    assert len(github.suggestions(str(repo), github.PullRequest("o/r", 1, "main", "HEAD", False), findings)) == 1
+
+
 def test_the_label_accepts_rules_only_on_the_run_it_starts():
     def read(**event):
         pr = {"number": 7, "base": {"sha": "a"}, "head": {"sha": "b"}}
