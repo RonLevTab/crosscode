@@ -370,6 +370,22 @@ def scenes(bench: dict, issues: list[str], final: Path, others: Path | None) -> 
         ]
         return column(rows), 2.2 + 1.7 * len(issues)
 
+    def itself(t: Theme) -> tuple[list[Item], float]:
+        ours = load(RESULTS / "self/rules-before.json")["findings"][0]
+        rows = [
+            (still(huge("WE RAN IT ON ITSELF.", t.fg)), 0.05, "slam", 24),
+            (still(huge("IT CAUGHT US.", t.red)), 0.9, "slam", 36),
+            (still(card(t, ours["code"]["path"], ours["code"]["text"].split("\n")[0], 44)), 1.7, "left", 24),
+            (
+                still(card(t, ours["rule"]["path"], ours["rule"]["text"].removeprefix("- ").replace("`", ""))),
+                2.3,
+                "right",
+                32,
+            ),
+            (still(huge("FIXED.", t.green, 130)), 3.4, "slam"),
+        ]
+        return column(rows), 4.8
+
     def pieces(t: Theme) -> tuple[list[Item], float]:
         ways = [("whole repo", compared["whole"], t.green), ("cut into pieces", compared["pieces"], t.red)]
         rows = [(still(huge("ALL AT ONCE MATTERS?", t.fg)), 0.05, "slam", 40)]
@@ -411,7 +427,7 @@ def scenes(bench: dict, issues: list[str], final: Path, others: Path | None) -> 
         out.append(pieces)
     if others:
         out.append(entries)
-    return [*out, closing]
+    return [*out, itself, closing]
 
 
 def play(plan: list[Scene]) -> Iterator[tuple[int, float, float, Image.Image]]:

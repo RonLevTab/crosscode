@@ -134,6 +134,13 @@ its fingerprint committed before the run, and names are not published. The proto
 [`evals/bench.py`](evals/bench.py) also has each project read again in 128K pieces; that part was stopped after one
 project, so there is no comparison on these projects.
 
+## On itself
+
+Run on this repository, it found one real mismatch: `savant.py` imported `httpx2`, while the project's rules say
+`openai` is the only declared dependency ([the report](evals/results/self/rules-before.md)). The import turned out to be
+unneeded, since the SDK raises its own error when a stream breaks, and it is gone. With `--claims`,
+[the web page](evals/results/self/page.md) and [this README](evals/results/self/readme.md), as they stood then, passed.
+
 ## Does reading everything matter?
 
 <!-- results:start -->

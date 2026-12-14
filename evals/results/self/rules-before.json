@@ -1,0 +1,36 @@
+{
+  "findings": [
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "- `openai` is the only declared runtime dependency.",
+        "line": 10,
+        "commit": "8b969091",
+        "date": "2026-12-14"
+      },
+      "code": {
+        "path": "src/sayswho/savant.py",
+        "text": "import httpx2\nimport openai",
+        "line": 13,
+        "commit": "9ab339db",
+        "date": "2026-12-13"
+      },
+      "verdict": "code_is_wrong",
+      "reason": "`httpx2` is imported but is not a declared runtime dependency: `pyproject.toml` lists only `openai`. `openai.APIError` already covers transport failures, so the retry does not need `httpx2.TransportError`.",
+      "fix": "import openai"
+    }
+  ],
+  "unverified": 0,
+  "rules_changed": [],
+  "usage": {
+    "prompt": 133579,
+    "cached": 0,
+    "output": 21388,
+    "seconds": 265.9
+  },
+  "not_read": [],
+  "left_out": 0,
+  "claims": false,
+  "cost_usd": 0.0241,
+  "passed": false
+}
