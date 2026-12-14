@@ -31,6 +31,12 @@ def test_review_bundle_reads_the_base_and_leaves_secrets_out(repo):
     assert corpus.rules == ["AGENTS.md"] and corpus.rules_changed == []
 
 
+def test_an_oversized_file_stays_out_of_the_diff(repo):
+    commit(repo, "add data", {"data.json": "x" * 500_000, "small.py": "Y = 2\n"})
+    change = build(str(repo), "main").change
+    assert "small.py" in change and "xxxx" not in change
+
+
 def test_changed_scope_sends_only_changed_code(repo):
     assert "other.py" in build(str(repo), "main").repo.split("<history>")[0]
     assert "other.py" not in build(str(repo), "main", scope="changed").repo.split("<history>")[0]

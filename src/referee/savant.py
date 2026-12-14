@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import random
+import sys
 import time
 from pathlib import Path
 from typing import Any
@@ -15,13 +16,17 @@ from referee.models import Usage
 
 BASE_URL = "https://api.subq.ai/v1"
 MODEL = "subq-savant-1.4"
-ATTEMPTS = 5
+ATTEMPTS = 8  # about seven minutes of waiting: a busy account frees up
 QUIET_S = 300  # the longest silence between two chunks before the request is tried again
 RETRY_STATUS = {408, 409, 425, 429}
 
 
 class SavantError(RuntimeError):
     pass
+
+
+class CutShort(SavantError):
+    """The stream ended without saying why: worth another try."""
 
 
 def load_env(path: str | Path) -> None:
@@ -54,6 +59,8 @@ def _read(stream: Any, started: float) -> tuple[str, Usage]:
             for choice in chunk.choices:
                 parts.append(choice.delta.content or "")
                 finish = choice.finish_reason or finish
+    if finish is None:
+        raise CutShort("the answer was cut off")
     if finish != "stop":
         raise SavantError(f"the answer ended early (finish_reason={finish})")
     return "".join(parts), usage
@@ -83,8 +90,10 @@ def complete(
     for attempt in range(1, ATTEMPTS + 1):
         try:
             return _read(client.chat.completions.create(**request), started)
-        except (openai.APIError, httpx2.TransportError) as error:
+        except (openai.APIError, httpx2.TransportError, CutShort) as error:
             if attempt == ATTEMPTS or not _retryable(error):
                 raise SavantError(f"{type(error).__name__}: {str(error)[:300]}") from error
-            time.sleep(min(90, 5 * 2**attempt) * random.uniform(0.7, 1.0))  # a 429 carries no Retry-After
+            wait = min(90, 5 * 2**attempt) * random.uniform(0.7, 1.0)  # a 429 carries no Retry-After
+            print(f"referee: {type(error).__name__}, trying again in {wait:.0f}s", file=sys.stderr, flush=True)
+            time.sleep(wait)
     raise AssertionError("unreachable")

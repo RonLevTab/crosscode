@@ -58,7 +58,8 @@ def is_left_out(path: str, exclude: Sequence[str]) -> bool:
 
 
 def git(root: str, *args: str, stdin: bytes | None = None) -> bytes:
-    return subprocess.run(["git", "-C", root, *args], input=stdin, capture_output=True, check=True).stdout
+    command = ["git", "-C", root, "-c", "core.quotepath=off", *args]  # non-English file names stay readable
+    return subprocess.run(command, input=stdin, capture_output=True, check=True).stdout
 
 
 def git_text(root: str, *args: str) -> str:
@@ -130,9 +131,13 @@ def _history(root: str, ref: str, exclude: Sequence[str]) -> str:
 
 def _change(root: str, base: str, head: str, paths: list[str]) -> str:
     log = git_text(root, "log", "--format=%h %s%n%b", f"{base}..{head}")
+    at_head = set(list_files(root, head))
+    # Text files of a sensible size only: at head, or at base for the ones the change deletes.
+    text = read_files(root, head, paths) | read_files(root, base, [p for p in paths if p not in at_head])
+    shown = [p for p in paths if p in text]
+    plain = ("diff", "-U20", "--no-renames", "--no-ext-diff", "--no-textconv", f"{base}...{head}", "--")
     diff = "".join(  # in batches: a command line has a length limit
-        git_text(root, "diff", "-U20", "--no-renames", f"{base}...{head}", "--", *literal(paths[i : i + 100]))
-        for i in range(0, len(paths), 100)
+        git_text(root, *plain, *literal(shown[i : i + 100])) for i in range(0, len(shown), 100)
     )
     return f"<commits>\n{log}</commits>\n<diff>\n{diff}</diff>\n"
 
