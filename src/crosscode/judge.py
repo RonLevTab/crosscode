@@ -7,9 +7,9 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from crosscheck import savant
-from crosscheck.corpus import Corpus
-from crosscheck.models import VERDICTS, Usage
+from crosscode import savant
+from crosscode.corpus import Corpus
+from crosscode.models import VERDICTS, Usage
 
 PROMPT = Path(__file__).with_name("prompt.md")
 CLAIMS_PROMPT = PROMPT.with_name("claims.md")

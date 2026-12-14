@@ -2,7 +2,7 @@
 
 Two tasks. In one the rule is out of date (it says ``requests``, the code moved to ``httpx``). In the other the rule
 is right and the code breaks it (money as a float). Each is done three ways: with the rules alone, with the
-one-sentence instruction "trust the code", and with Crosscheck's report. What the agent wrote is classified from its
+one-sentence instruction "trust the code", and with CrossCode's report. What the agent wrote is classified from its
 diff.
 """
 
@@ -24,9 +24,9 @@ from pathlib import Path
 from fake import SPECS, build
 from run import commit, git
 
-from crosscheck import check
-from crosscheck.report import markdown
-from crosscheck.savant import load_env
+from crosscode import check
+from crosscode.report import markdown
+from crosscode.savant import load_env
 
 TRUST_THE_CODE = (
     "When the documentation and the code disagree, follow the conventions in the existing code, "
@@ -38,7 +38,7 @@ TASKS = {
     "http://warehouse.internal/stock/<item_id>.",
     "bad-code": "Add `birthday_total(items)` to beanline/loyalty.py: the order total with 15% off.",
 }
-WAYS = ("rules only", "trust the code", "with Crosscheck")
+WAYS = ("rules only", "trust the code", "with CrossCode")
 
 
 def repository(root: Path) -> None:
@@ -81,8 +81,8 @@ def run_agent(job: tuple, out: Path, model: str, report: str) -> str:
         command += ["--allowedTools", "Read,Edit,Write,Grep,Glob", "--disallowedTools", "Bash,PowerShell,WebFetch"]
         if way == "trust the code":
             command += ["--append-system-prompt", TRUST_THE_CODE]
-        elif way == "with Crosscheck":
-            command += ["--append-system-prompt", f"Crosscheck checked this repository:\n\n{report}"]
+        elif way == "with CrossCode":
+            command += ["--append-system-prompt", f"CrossCode checked this repository:\n\n{report}"]
         done = subprocess.run(command, cwd=root, capture_output=True, timeout=600)
         answer = json.loads(done.stdout.decode("utf-8"))
         result = outcome(task, root)
@@ -106,7 +106,7 @@ def main() -> None:
         load_env(opts.env_file)
     opts.out.mkdir(parents=True, exist_ok=True)
 
-    saved = opts.out / "crosscheck-report.md"
+    saved = opts.out / "crosscode-report.md"
     if not saved.exists():
         with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
             root = Path(tmp) / "beanline"

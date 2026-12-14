@@ -4,8 +4,8 @@
 message = "Order service with its rules"
 
 [commit.files]
-".github/workflows/crosscheck.yml" = '''
-name: crosscheck
+".github/workflows/crosscode.yml" = '''
+name: crosscode
 on:
   pull_request:
     types: [opened, synchronize, reopened, labeled]
@@ -13,14 +13,14 @@ permissions:
   contents: read
   pull-requests: write
 jobs:
-  crosscheck:
+  crosscode:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
-      - uses: RonLevTab/crosscheck@main
+      - uses: RonLevTab/crosscode@main
         with:
           subq-api-key: ${{ secrets.SUBQ_API_KEY }}
 '''

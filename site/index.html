@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Crosscheck: your coding agent's rules against your code</title>
+<title>CrossCode: your coding agent's rules against your code</title>
 <meta name="description" content="Reads a whole repository in one request, finds where code and agent rules disagree, and says which side to fix.">
 <style>
   :root { --bg:#faf9f6; --ink:#1a1a1a; --dim:#5f5c55; --line:#dedbd2; --card:#fff; --mark:#0b6e4f; --bad:#a63a2b; }
@@ -34,14 +34,14 @@
 </head>
 <body>
 <main>
-  <h1>Crosscheck</h1>
-  <p class="lead">Your CLAUDE.md says one thing. Your code does another. Crosscheck says which one to fix.</p>
+  <h1>CrossCode</h1>
+  <p class="lead">Your CLAUDE.md says one thing. Your code does another. CrossCode says which one to fix.</p>
   <p>Your coding agent's rules against your code: who is wrong, with proof. Built on SubQ Savant. It also checks what
   your website or docs say against the code.</p>
   <p>Coding agents obey <code>CLAUDE.md</code>, <code>AGENTS.md</code>, ADRs and memory files. Code moves and those
-  files don't, or an agent breaks a rule and nobody notices. Crosscheck reads the whole repository in one request, finds
+  files don't, or an agent breaks a rule and nobody notices. CrossCode reads the whole repository in one request, finds
   where the two disagree, and says which side to fix.
-  <a href="https://github.com/RonLevTab/crosscheck">Code on GitHub</a>.</p>
+  <a href="https://github.com/RonLevTab/crosscode">Code on GitHub</a>.</p>
 
   <p>From a small invented coffee shop:</p>
   <div class="card">
@@ -66,11 +66,11 @@
 
   <h2>On popular projects</h2>
 <!-- bench:start -->
-<p>Read whole, 50 popular open-source projects gave 139 disagreements between their rules and their code. A second AI checked 109 of them and found 91 real; for 88 of those, Crosscheck also named the right side to fix.</p>
+<p>Read whole, 50 popular open-source projects gave 139 disagreements between their rules and their code. A second AI checked 109 of them and found 91 real; for 88 of those, CrossCode also named the right side to fix.</p>
 <div class="scroll"><table><thead><tr><th>What was wrong</th><th>Confirmed</th></tr></thead><tbody><tr><td>Describes how the code used to work</td><td>32</td></tr><tr><td>The code breaks a stated rule</td><td>25</td></tr><tr><td>Names a file, command or function that isn&#x27;t there</td><td>15</td></tr><tr><td>Counts, versions or limits are out of date</td><td>11</td></tr><tr><td>Something else</td><td>8</td></tr></tbody></table></div>
 <!-- bench:end -->
   <p>We also checked 58 other entries in this contest, each one's README against its own code. A second AI checked 84 of
-  the mismatches Crosscheck reported and found 63 real. No names are published.</p>
+  the mismatches CrossCode reported and found 63 real. No names are published.</p>
 
   <h2>Does reading everything matter?</h2>
 <!-- results:start -->
@@ -82,28 +82,28 @@
   <p>A 2026 preprint, not yet peer reviewed, found two agents followed an out-of-date instruction file over the code in
   90.1% of choices (<a href="https://arxiv.org/abs/2610.30571">arXiv 2610.30571</a>). We tried to reproduce that on a
   small invented service with headless Claude Sonnet and could not: it was right in all 30 runs, with or without
-  Crosscheck. So we do not claim Crosscheck prevents that harm.</p>
+  CrossCode. So we do not claim CrossCode prevents that harm.</p>
 
   <h2>On every pull request</h2>
-  <p>A coding agent pushes, Crosscheck reviews and fails the check, the agent fixes and pushes again. The rules are read
+  <p>A coding agent pushes, CrossCode reviews and fails the check, the agent fixes and pushes again. The rules are read
   from the base branch, so a pull request cannot pass by editing them. After three failed rounds a person takes over.</p>
   <pre>- uses: actions/checkout@v7
   with:
     ref: ${{ github.event.pull_request.head.sha }}
     fetch-depth: 0
-- uses: RonLevTab/crosscheck@main
+- uses: RonLevTab/crosscode@main
   with:
     subq-api-key: ${{ secrets.SUBQ_API_KEY }}</pre>
 
   <h2>Your website and docs, too</h2>
   <p>What you say about a product goes stale the same way. Point <code>--claims</code> at the repository of your website
   or docs and both go in one request. On an invented coffee shop, the page promised 15% off while the code gave 10%:
-  Crosscheck quoted both and said a person should decide. Across two small invented projects it found all six planted false
+  CrossCode quoted both and said a person should decide. Across two small invented projects it found all six planted false
   lines in each of three runs; a promised email receipt that nothing sends went unreported. This part is not in the measurements above.</p>
   <p>On our own product and its website, 2.4 million tokens in one request, it found five claims the code contradicts.
   A second AI confirmed all five. On a second startup's code and agent rules, 1.1 million tokens with tests and data
   left out, it found two more, also confirmed.</p>
-  <pre>crosscheck check --repo ../product --claims ../website</pre>
+  <pre>crosscode check --repo ../product --claims ../website</pre>
 
   <h2>Limits</h2>
   <ul>

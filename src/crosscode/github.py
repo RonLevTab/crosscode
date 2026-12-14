@@ -12,9 +12,9 @@ import subprocess
 from dataclasses import dataclass
 from pathlib import Path
 
-from crosscheck.corpus import git_text, literal, read_files
-from crosscheck.models import Finding
-from crosscheck.report import FAILED_MARKER, MARKER
+from crosscode.corpus import git_text, literal, read_files
+from crosscode.models import Finding
+from crosscode.report import FAILED_MARKER, MARKER
 
 MAX_ROUNDS = 3
 ACCEPT_LABEL = "rules-ok"

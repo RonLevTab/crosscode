@@ -1,10 +1,10 @@
-# Working on Crosscheck
+# Working on CrossCode
 
-Rules for people and coding agents. Crosscheck checks its own pull requests against this file and `docs/adr/`.
+Rules for people and coding agents. CrossCode checks its own pull requests against this file and `docs/adr/`.
 
 ## Structure
 
-- One pipeline: `corpus -> judge -> verify -> report`. The command line, the Action and the evaluation call `crosscheck.check`; none of them repeats a step.
+- One pipeline: `corpus -> judge -> verify -> report`. The command line, the Action and the evaluation call `crosscode.check`; none of them repeats a step.
 - `corpus.py`, `verify.py` and `report.py` never use the network.
 - Only `savant.py` calls SubQ, and only `github.py` calls GitHub.
 - `openai` is the only declared runtime dependency.

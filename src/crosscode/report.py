@@ -7,10 +7,10 @@ from __future__ import annotations
 
 import re
 
-from crosscheck.models import CLAIM_VERDICTS, VERDICTS, Finding, Quote, Report
+from crosscode.models import CLAIM_VERDICTS, VERDICTS, Finding, Quote, Report
 
-MARKER = "<!-- crosscheck -->"
-FAILED_MARKER = "<!-- crosscheck:failed -->"
+MARKER = "<!-- crosscode -->"
+FAILED_MARKER = "<!-- crosscode:failed -->"
 
 
 def prose(text: str) -> str:
@@ -47,7 +47,7 @@ def _finding(number: int, finding: Finding, claims: bool) -> list[str]:
 
 def markdown(report: Report) -> str:
     out = [MARKER] + ([] if report.passed else [FAILED_MARKER])
-    out.append(f"## Crosscheck: {'passed' if report.passed else 'failed'}")
+    out.append(f"## CrossCode: {'passed' if report.passed else 'failed'}")
     if report.rules_changed:
         names = ", ".join(code_name(path) for path in report.rules_changed)
         out.append(

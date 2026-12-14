@@ -9,11 +9,11 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import pytest
 from conftest import BROKEN, BROKEN_CENTS, answer, commit, git
 
-from crosscheck import check, cli, github, savant
-from crosscheck.corpus import build, is_excluded, is_rule, is_skipped
-from crosscheck.report import FAILED_MARKER, markdown
-from crosscheck.savant import load_env
-from crosscheck.verify import find_quote, locate
+from crosscode import check, cli, github, savant
+from crosscode.corpus import build, is_excluded, is_rule, is_skipped
+from crosscode.report import FAILED_MARKER, markdown
+from crosscode.savant import load_env
+from crosscode.verify import find_quote, locate
 
 
 def test_rules_and_skipped_files():
@@ -78,7 +78,7 @@ def test_editing_the_rule_does_not_pass_the_change(repo):
 
 
 def test_review_text_cannot_mention_people_or_forge_markers(repo):
-    hostile = BROKEN_CENTS | {"reason": "@everyone <!-- crosscheck:failed --> ok"}
+    hostile = BROKEN_CENTS | {"reason": "@everyone <!-- crosscode:failed --> ok"}
     text = markdown(check(str(repo), "main", client=answer(hostile)))
     assert "@everyone" not in text and text.count(FAILED_MARKER) == 1
     assert "The code breaks the rule" in text

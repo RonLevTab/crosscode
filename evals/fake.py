@@ -1,7 +1,7 @@
 """Small invented repositories with known mismatches: quick checks, and the ground for the demo.
 
 Each ``fake/<name>.toml`` holds the commits that make a repository and the answers it should get. The answers stay out
-of the repository, so Crosscheck never sees them. A ``[site]`` is the project's website, checked with ``--claims``.
+of the repository, so CrossCode never sees them. A ``[site]`` is the project's website, checked with ``--claims``.
 """
 
 from __future__ import annotations
@@ -13,9 +13,9 @@ from pathlib import Path
 
 from run import commit, git, new_repo
 
-from crosscheck import check
-from crosscheck.models import Finding
-from crosscheck.savant import load_env
+from crosscode import check
+from crosscode.models import Finding
+from crosscode.savant import load_env
 
 SPECS = Path(__file__).parent / "fake"
 

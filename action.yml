@@ -1,4 +1,4 @@
-name: Crosscheck
+name: CrossCode
 description: Checks a pull request against the rules your coding agents follow, using SubQ Savant.
 branding:
   icon: check-circle
@@ -23,15 +23,15 @@ runs:
     - shell: bash
       working-directory: ${{ runner.temp }}
       run: |
-        python -I -m venv crosscheck-venv
-        crosscheck-venv/bin/python -I -m pip install --quiet "$GITHUB_ACTION_PATH"
+        python -I -m venv crosscode-venv
+        crosscode-venv/bin/python -I -m pip install --quiet "$GITHUB_ACTION_PATH"
     - shell: bash
       working-directory: ${{ runner.temp }}
       run: |
-        set -f  # patterns are for Crosscheck, not the shell
+        set -f  # patterns are for CrossCode, not the shell
         args=()
         for pattern in $EXCLUDE; do args+=(--exclude "$pattern"); done
-        crosscheck-venv/bin/python -I -m crosscheck.cli check --repo "$GITHUB_WORKSPACE" --github \
+        crosscode-venv/bin/python -I -m crosscode.cli check --repo "$GITHUB_WORKSPACE" --github \
           --effort "$EFFORT" "${args[@]}"
       env:
         SUBQ_API_KEY: ${{ inputs.subq-api-key }}

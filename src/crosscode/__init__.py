@@ -1,4 +1,4 @@
-"""Crosscheck: your coding agent's rules against your code.
+"""CrossCode: your coding agent's rules against your code.
 
 ``check`` is the whole pipeline; the command line, the Action and the evaluation all call it.
 """
@@ -7,11 +7,11 @@ from __future__ import annotations
 
 from collections.abc import Collection, Sequence
 
-from crosscheck import savant
-from crosscheck.corpus import build
-from crosscheck.judge import Client, judge
-from crosscheck.models import Report, Usage
-from crosscheck.verify import verify
+from crosscode import savant
+from crosscode.corpus import build
+from crosscode.judge import Client, judge
+from crosscode.models import Report, Usage
+from crosscode.verify import verify
 
 __all__ = ["check"]
 

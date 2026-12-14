@@ -5,8 +5,8 @@ from __future__ import annotations
 import re
 from datetime import UTC, datetime
 
-from crosscheck.corpus import Corpus, git_text, read_files
-from crosscheck.models import Finding, Quote
+from crosscode.corpus import Corpus, git_text, read_files
+from crosscode.models import Finding, Quote
 
 MIN_QUOTE_CHARS = 8  # anything shorter matches by chance
 
