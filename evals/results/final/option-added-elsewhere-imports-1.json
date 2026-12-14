@@ -1,0 +1,15 @@
+{
+  "findings": [],
+  "unverified": 0,
+  "rules_changed": [],
+  "usage": {
+    "prompt": 60735,
+    "cached": 60160,
+    "output": 8170,
+    "seconds": 65.2
+  },
+  "not_read": [],
+  "left_out": 0,
+  "cost_usd": 0.0047,
+  "passed": true
+}

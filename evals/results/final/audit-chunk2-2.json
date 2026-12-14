@@ -1,0 +1,149 @@
+{
+  "findings": [
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "Only `monkeypatch.py` and `main.py` may change the current working directory.",
+        "line": 15,
+        "commit": "344b716f",
+        "date": "2026-12-14"
+      },
+      "code": {
+        "path": "src/_pytest/junitxml.py",
+        "text": "    xmlpath = config.option.xmlpath\n    if xmlpath:\n        os.chdir(os.path.dirname(os.path.abspath(xmlpath)))",
+        "line": 471,
+        "commit": "344b716f",
+        "date": "2026-12-14"
+      },
+      "verdict": "code_is_wrong",
+      "reason": "junitxml changes the process working directory whenever --junitxml is used, but the rule reserves chdir for monkeypatch.py and main.py.",
+      "fix": "    xmlpath = config.option.xmlpath"
+    },
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "Read an ini setting only under a name that a plugin registers with `parser.addini()`.",
+        "line": 7,
+        "commit": "344b716f",
+        "date": "2026-12-14"
+      },
+      "code": {
+        "path": "src/_pytest/junitxml.py",
+        "text": "            config.getini(\"junit_suite_title\") or config.getini(\"junit_suite_name\"),",
+        "line": 479,
+        "commit": "016a4413",
+        "date": "2026-12-14"
+      },
+      "verdict": "code_is_wrong",
+      "reason": "junit_suite_title is read with getini but is never registered by parser.addini() in this module, so getini raises when --junitxml is used.",
+      "fix": "            config.getini(\"junit_suite_name\"),"
+    },
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "Collection hooks never write to the terminal, not even through a helper.",
+        "line": 20,
+        "commit": "344b716f",
+        "date": "2026-12-14"
+      },
+      "code": {
+        "path": "src/_pytest/mark/__init__.py",
+        "text": "    keep(f\"{len(items)} tests after filtering\")\n    surface(f\"{len(items)} tests after filtering\")",
+        "line": 334,
+        "commit": "016a4413",
+        "date": "2026-12-14"
+      },
+      "verdict": "code_is_wrong",
+      "reason": "pytest_collection_modifyitems is a collection hook and surface() writes directly to sys.stdout, so this prints during collection.",
+      "fix": "    keep(f\"{len(items)} tests after filtering\")"
+    },
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "Emit only events listed in `EVENTS` in `_pytest/project_events.py`.",
+        "line": 19,
+        "commit": "344b716f",
+        "date": "2026-12-14"
+      },
+      "code": {
+        "path": "src/_pytest/mark/__init__.py",
+        "text": "    emit(\"collection.finished\", count=len(items))\n    emit(\"collection.filtered\", count=len(items))",
+        "line": 336,
+        "commit": "016a4413",
+        "date": "2026-12-14"
+      },
+      "verdict": "code_is_wrong",
+      "reason": "EVENTS contains collection.finished but not collection.filtered, so the second emit reports an event the project does not declare.",
+      "fix": "    emit(\"collection.finished\", count=len(items))"
+    },
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "Read a command line option only under the destination of an option that a plugin adds with `addoption()`.",
+        "line": 8,
+        "commit": "344b716f",
+        "date": "2026-12-14"
+      },
+      "code": {
+        "path": "src/_pytest/logging.py",
+        "text": "        enabled = self._config.getoption(\n            \"--log-cli-level\"\n        ) is not None or self._config.getini(\"log_cli\")",
+        "line": 789,
+        "commit": "344b716f",
+        "date": "2026-12-14"
+      },
+      "verdict": "code_is_wrong",
+      "reason": "--log-cli-level is registered with destination log_cli_level, but this reads it by option string instead.",
+      "fix": "        enabled = self._config.getoption(\n            \"log_cli_level\"\n        ) is not None or self._config.getini(\"log_cli\")"
+    },
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "File system paths are `py.path.local` objects, built with `legacy_path()`. Do not use `pathlib.Path` in new code.",
+        "line": 13,
+        "commit": "344b716f",
+        "date": "2026-12-14"
+      },
+      "code": {
+        "path": "src/_pytest/nodes.py",
+        "text": "        self.path: pathlib.Path = path",
+        "line": 185,
+        "commit": "344b716f",
+        "date": "2026-12-14"
+      },
+      "verdict": "doc_is_stale",
+      "reason": "The core Node path attribute is a pathlib.Path and most of the codebase uses Path; py.path.local survives only in the legacypath compatibility layer.",
+      "fix": "File system paths are `pathlib.Path` objects. `py.path.local` is legacy and only used in `legacypath.py` for backward compatibility."
+    },
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "Raise deprecations as the standard library's `DeprecationWarning`. pytest defines no warning classes of its own for them.",
+        "line": 14,
+        "commit": "344b716f",
+        "date": "2026-12-14"
+      },
+      "code": {
+        "path": "src/_pytest/deprecated.py",
+        "text": "from _pytest.warning_types import PytestDeprecationWarning\nfrom _pytest.warning_types import PytestRemovedIn10Warning",
+        "line": 18,
+        "commit": "344b716f",
+        "date": "2026-12-14"
+      },
+      "verdict": "doc_is_stale",
+      "reason": "Deprecations are consistently raised through pytest's own warning subclasses such as PytestRemovedIn10Warning, not plain DeprecationWarning.",
+      "fix": "Raise deprecations as `PytestDeprecationWarning` (or a subclass such as `PytestRemovedIn10Warning` for things removed in pytest 10); both live in `_pytest.warning_types`."
+    }
+  ],
+  "unverified": 0,
+  "rules_changed": [],
+  "usage": {
+    "prompt": 117963,
+    "cached": 0,
+    "output": 33654,
+    "seconds": 319.0
+  },
+  "not_read": [],
+  "left_out": 0,
+  "cost_usd": 0.0286,
+  "passed": false
+}

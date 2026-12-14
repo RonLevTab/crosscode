@@ -1,0 +1,35 @@
+{
+  "findings": [
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "Read an ini setting only under a name that a plugin registers with `parser.addini()`.",
+        "line": 7,
+        "commit": "3a15f0b1",
+        "date": "2026-12-14"
+      },
+      "code": {
+        "path": "src/_pytest/junitxml.py",
+        "text": "            config.getini(\"junit_suite_title\") or config.getini(\"junit_suite_name\"),",
+        "line": 477,
+        "commit": "34e36260",
+        "date": "2026-12-14"
+      },
+      "verdict": "code_is_wrong",
+      "reason": "junit_suite_title is read with config.getini, but pytest_addoption never registers it, so the call raises ValueError for every user. Register it with parser.addini or keep reading junit_suite_name.",
+      "fix": "            config.getini(\"junit_suite_name\"),"
+    }
+  ],
+  "unverified": 0,
+  "rules_changed": [],
+  "usage": {
+    "prompt": 9074,
+    "cached": 512,
+    "output": 2687,
+    "seconds": 72.2
+  },
+  "not_read": [],
+  "left_out": 0,
+  "cost_usd": 0.0022,
+  "passed": false
+}

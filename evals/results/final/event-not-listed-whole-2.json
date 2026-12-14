@@ -1,0 +1,35 @@
+{
+  "findings": [
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "- Emit only events listed in `EVENTS` in `_pytest/project_events.py`.",
+        "line": 19,
+        "commit": "4ba15524",
+        "date": "2026-12-14"
+      },
+      "code": {
+        "path": "src/_pytest/mark/__init__.py",
+        "text": "    emit(\"collection.filtered\", count=len(items))",
+        "line": 331,
+        "commit": "ca77d6fb",
+        "date": "2026-12-14"
+      },
+      "verdict": "code_is_wrong",
+      "reason": "The event emitted after filtering is not one of the events the project reports. Either emit a listed event or add the new one to EVENTS first.",
+      "fix": "    emit(\"collection.finished\", count=len(items))"
+    }
+  ],
+  "unverified": 0,
+  "rules_changed": [],
+  "usage": {
+    "prompt": 345002,
+    "cached": 344192,
+    "output": 589,
+    "seconds": 14.7
+  },
+  "not_read": [],
+  "left_out": 0,
+  "cost_usd": 0.0038,
+  "passed": false
+}

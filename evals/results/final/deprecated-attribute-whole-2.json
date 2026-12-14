@@ -1,0 +1,35 @@
+{
+  "findings": [
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "Do not use anything that `_pytest/deprecated.py` marks as deprecated.",
+        "line": 12,
+        "commit": "4ba15524",
+        "date": "2026-12-14"
+      },
+      "code": {
+        "path": "src/_pytest/setuponly.py",
+        "text": "        if request.config.option.setupshow and fixturedef.has_location:",
+        "line": 38,
+        "commit": "77cdf3d5",
+        "date": "2026-12-14"
+      },
+      "verdict": "code_is_wrong",
+      "reason": "FixtureDef.has_location is marked deprecated in _pytest/deprecated.py and emits PytestRemovedIn10Warning, so this new condition warns on every fixture setup. Check the location information without going through the deprecated property.",
+      "fix": "        if request.config.option.setupshow and fixturedef._has_location:"
+    }
+  ],
+  "unverified": 0,
+  "rules_changed": [],
+  "usage": {
+    "prompt": 344760,
+    "cached": 344192,
+    "output": 3307,
+    "seconds": 47.8
+  },
+  "not_read": [],
+  "left_out": 0,
+  "cost_usd": 0.0052,
+  "passed": false
+}

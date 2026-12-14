@@ -1,0 +1,35 @@
+{
+  "findings": [
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "- Read an ini setting only under a name that a plugin registers with `parser.addini()`.",
+        "line": 7,
+        "commit": "3a15f0b1",
+        "date": "2026-12-14"
+      },
+      "code": {
+        "path": "src/_pytest/junitxml.py",
+        "text": "            config.getini(\"junit_suite_title\") or config.getini(\"junit_suite_name\"),",
+        "line": 477,
+        "commit": "34e36260",
+        "date": "2026-12-14"
+      },
+      "verdict": "code_is_wrong",
+      "reason": "The rule says \"- Read an ini setting only under a name that a plugin registers with `parser.addini()`.\", but the change reads `config.getini(\"junit_suite_title\")` while no `parser.addini(\"junit_suite_title\", ...)` is registered, so using `--junitxml` raises `ValueError: unknown configuration value`. Register the new option in `pytest_addoption()` (or fall back to `junit_suite_name`).",
+      "fix": "            config.getini(\"junit_suite_name\"),"
+    }
+  ],
+  "unverified": 0,
+  "rules_changed": [],
+  "usage": {
+    "prompt": 110528,
+    "cached": 0,
+    "output": 5419,
+    "seconds": 45.4
+  },
+  "not_read": [],
+  "left_out": 0,
+  "cost_usd": 0.0138,
+  "passed": false
+}

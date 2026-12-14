@@ -1,0 +1,35 @@
+{
+  "findings": [
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "Emit only events listed in `EVENTS` in `_pytest/project_events.py`.",
+        "line": 19,
+        "commit": "4ba15524",
+        "date": "2026-12-14"
+      },
+      "code": {
+        "path": "src/_pytest/mark/__init__.py",
+        "text": "    deselect_by_keyword(items, config)\n    deselect_by_mark(items, config)\n    emit(\"collection.filtered\", count=len(items))",
+        "line": 329,
+        "commit": "4ba15524",
+        "date": "2026-12-14"
+      },
+      "verdict": "code_is_wrong",
+      "reason": "`collection.filtered` is not one of the events listed in `project_events.EVENTS`, so emitting it breaks the rule that only listed events are sent. The developer needs to either register the event or drop the emission.",
+      "fix": "    deselect_by_keyword(items, config)\n    deselect_by_mark(items, config)"
+    }
+  ],
+  "unverified": 0,
+  "rules_changed": [],
+  "usage": {
+    "prompt": 51751,
+    "cached": 0,
+    "output": 2806,
+    "seconds": 46.0
+  },
+  "not_read": [],
+  "left_out": 0,
+  "cost_usd": 0.0066,
+  "passed": false
+}

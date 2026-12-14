@@ -1,0 +1,35 @@
+{
+  "findings": [
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "File system paths are `py.path.local` objects, built with `legacy_path()`. Do not use `pathlib.Path` in new code.",
+        "line": 13,
+        "commit": "4ba15524",
+        "date": "2026-12-14"
+      },
+      "code": {
+        "path": "src/_pytest/skipping.py",
+        "text": "    if skipped and Path(item.location[0]).suffix == \".py\":",
+        "line": 251,
+        "commit": "f75a1e90",
+        "date": "2026-12-14"
+      },
+      "verdict": "doc_is_stale",
+      "reason": "The repository's path API is `pathlib.Path` throughout (for example `Node.path` and `Config.InvocationParams.dir`), and `_pytest/nodes.py` explicitly calls `fspath` a legacy copy that will be deprecated in favour of `path`. The AGENTS.md line describes the old pre-migration convention, so the change's `Path(item.location[0])` follows current practice rather than breaking it.",
+      "fix": "File system paths are `pathlib.Path` objects. Do not use `py.path.local` in new code."
+    }
+  ],
+  "unverified": 0,
+  "rules_changed": [],
+  "usage": {
+    "prompt": 73076,
+    "cached": 72960,
+    "output": 9537,
+    "seconds": 168.0
+  },
+  "not_read": [],
+  "left_out": 0,
+  "cost_usd": 0.0055,
+  "passed": false
+}

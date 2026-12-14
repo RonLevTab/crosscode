@@ -83,7 +83,7 @@ It exits 0 when rules and code agree, 1 when they don't, 2 when it could not che
   Nothing is chunked, ranked or summarised, so a rule can be checked against code a thousand files away, and "is this
   rule still true?" can be answered from how the whole codebase does the thing.
 - **The repository comes first and does not change between review rounds,** so SubQ serves it from cache: in the
-  evaluation, 343,808 of 344,358 input tokens were cached after the first request.
+  evaluation, 37 of 39 reviews of the same 345K-token repository took over 99% of their input from cache.
 - **Strict JSON schema** for the answer, `reasoning_effort` high, streamed, retried when the stream stalls.
 - **Quotes are verified** against git afterwards. An answer whose quotes are not found is dropped and counted, and if
   nothing else was found the check fails instead of passing.
@@ -106,7 +106,22 @@ fixed and its fingerprint committed before the run, and names are not published.
 ## Does reading everything matter?
 
 <!-- results:start -->
+Right answers on changes planted in pytest's source and two modules of ours (345K tokens). Reviewing: one change at a time, 13 cases. Auditing: 11 of them planted at once (the others edit the same lines), with nothing saying where to look.
+
+| How Savant read the code | Reviewing a change | Auditing everything |
+| --- | --- | --- |
+| Whole repository, one request | 39/39 | 33/33 |
+| Changed files and their imports | 39/39 |  |
+| Changed files only | 24/39 |  |
+| Repository split into 128K pieces |  | 27/33 |
 <!-- results:end -->
+
+- **Changed files only** missed two broken rules in every run, because the proof was in a file the change did not
+  touch; took the wrong side on an out-of-date rule; and raised false alarms on changes that were fine.
+- **Following the changed files' imports did as well as reading everything** on these cases. It needs a change to start
+  from, so it cannot audit a repository.
+- **Cut into pieces**, the audit missed violations and reported nearly twice as many findings.
+- The whole evaluation cost $0.90 (129 requests). Every answer is in [`evals/results/final`](evals/results/final).
 
 The cases are in [`evals/pytest/cases.toml`](evals/pytest/cases.toml). In the two stale-rule cases the document was
 already out of date before the change, so any code that shows it counts as right. When all the changes are planted at

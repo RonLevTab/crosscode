@@ -1,0 +1,35 @@
+{
+  "findings": [
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "Only `monkeypatch.py` and `main.py` may change the current working directory.",
+        "line": 15,
+        "commit": "4ba15524",
+        "date": "2026-12-14"
+      },
+      "code": {
+        "path": "src/_pytest/junitxml.py",
+        "text": "    if xmlpath:\n        os.chdir(os.path.dirname(os.path.abspath(xmlpath)))",
+        "line": 472,
+        "commit": "5b2cd442",
+        "date": "2026-12-14"
+      },
+      "verdict": "code_is_wrong",
+      "reason": "The new code changes the process working directory during `pytest_configure`, which only `monkeypatch.py` and `main.py` are allowed to do. The change also leaves the whole test run executing in the XML report's directory.",
+      "fix": "    if xmlpath:\n        xmlpath = os.path.abspath(xmlpath)"
+    }
+  ],
+  "unverified": 0,
+  "rules_changed": [],
+  "usage": {
+    "prompt": 110498,
+    "cached": 110464,
+    "output": 776,
+    "seconds": 4.3
+  },
+  "not_read": [],
+  "left_out": 0,
+  "cost_usd": 0.0015,
+  "passed": false
+}

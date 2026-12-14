@@ -1,0 +1,35 @@
+{
+  "findings": [
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "Only `monkeypatch.py` and `main.py` may change the current working directory.",
+        "line": 15,
+        "commit": "3a15f0b1",
+        "date": "2026-12-14"
+      },
+      "code": {
+        "path": "src/_pytest/junitxml.py",
+        "text": "    if xmlpath:\n        os.chdir(os.path.dirname(os.path.abspath(xmlpath)))",
+        "line": 472,
+        "commit": "b9482c5e",
+        "date": "2026-12-14"
+      },
+      "verdict": "code_is_wrong",
+      "reason": "AGENTS.md restricts changing the working directory to monkeypatch.py and main.py, but the new configure hook chdirs into the XML report's directory. LogXML already absolutizes the path, so the chdir can simply be dropped.",
+      "fix": ""
+    }
+  ],
+  "unverified": 0,
+  "rules_changed": [],
+  "usage": {
+    "prompt": 344732,
+    "cached": 344192,
+    "output": 863,
+    "seconds": 13.9
+  },
+  "not_read": [],
+  "left_out": 0,
+  "cost_usd": 0.0039,
+  "passed": false
+}

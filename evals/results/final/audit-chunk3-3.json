@@ -1,0 +1,111 @@
+{
+  "findings": [
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "Read a command line option only under the destination of an option that a plugin adds with `addoption()`.",
+        "line": 8,
+        "commit": "344b716f",
+        "date": "2026-12-14"
+      },
+      "code": {
+        "path": "src/_pytest/pytester.py",
+        "text": "        self._method = self._request.config.getoption(\"--runpytest\")",
+        "line": 710,
+        "commit": "344b716f",
+        "date": "2026-12-14"
+      },
+      "verdict": "code_is_wrong",
+      "reason": "The same file registers this option with destination `runpytest`, but reads it using the `--` option string. The rule is still the intended convention, and most other code reads options by destination.",
+      "fix": "        self._method = self._request.config.getoption(\"runpytest\")"
+    },
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "Read a command line option only under the destination of an option that a plugin adds with `addoption()`.",
+        "line": 8,
+        "commit": "344b716f",
+        "date": "2026-12-14"
+      },
+      "code": {
+        "path": "src/_pytest/python.py",
+        "text": "    importmode = config.getoption(\"--import-mode\")",
+        "line": 526,
+        "commit": "344b716f",
+        "date": "2026-12-14"
+      },
+      "verdict": "code_is_wrong",
+      "reason": "`--import-mode` is an option string, not its destination; elsewhere the same option is read as `importmode`. This place should use the destination too.",
+      "fix": "    importmode = config.getoption(\"importmode\")"
+    },
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "File system paths are `py.path.local` objects, built with `legacy_path()`. Do not use `pathlib.Path` in new code.",
+        "line": 13,
+        "commit": "344b716f",
+        "date": "2026-12-14"
+      },
+      "code": {
+        "path": "src/_pytest/python.py",
+        "text": "def pytest_collect_directory(\n    path: Path, parent: nodes.Collector\n) -> nodes.Collector | None:",
+        "line": 201,
+        "commit": "344b716f",
+        "date": "2026-12-14"
+      },
+      "verdict": "doc_is_stale",
+      "reason": "Internal code uses `pathlib.Path` throughout, including collection hooks, so the rule describes an older API. The same contradiction appears in `pytester.py`, `skipping.py`, `tmpdir.py` and `terminal.py`.",
+      "fix": "File system paths are `pathlib.Path` objects in internal code; `py.path.local` is only for the legacy API."
+    },
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "Raise deprecations as the standard library's `DeprecationWarning`. pytest defines no warning classes of its own for them.",
+        "line": 14,
+        "commit": "344b716f",
+        "date": "2026-12-14"
+      },
+      "code": {
+        "path": "src/_pytest/warning_types.py",
+        "text": "class PytestDeprecationWarning(PytestWarning, DeprecationWarning):\n    \"\"\"Warning class for features that will be removed in a future version.\"\"\"",
+        "line": 47,
+        "commit": "344b716f",
+        "date": "2026-12-14"
+      },
+      "verdict": "doc_is_stale",
+      "reason": "pytest defines and uses its own deprecation warning classes, including `PytestDeprecationWarning` subclasses such as `PytestRemovedIn10Warning`. The rule no longer matches the codebase.",
+      "fix": "Raise deprecations as `PytestDeprecationWarning` or a subclass of it."
+    },
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "Collection hooks never write to the terminal, not even through a helper.",
+        "line": 20,
+        "commit": "344b716f",
+        "date": "2026-12-14"
+      },
+      "code": {
+        "path": "src/_pytest/terminal.py",
+        "text": "    def pytest_collection(self) -> None:\n        if self.isatty():\n            if self.config.option.verbose >= 0:\n                self.write(\"collecting ... \", flush=True, bold=True)",
+        "line": 824,
+        "commit": "344b716f",
+        "date": "2026-12-14"
+      },
+      "verdict": "doc_is_stale",
+      "reason": "The terminal reporter intentionally writes collection progress from a collection hook. The blanket rule is too broad for the terminal reporting plugin.",
+      "fix": "Collection hooks outside the terminal reporter never write to the terminal, not even through a helper."
+    }
+  ],
+  "unverified": 0,
+  "rules_changed": [],
+  "usage": {
+    "prompt": 104777,
+    "cached": 104704,
+    "output": 21396,
+    "seconds": 384.6
+  },
+  "not_read": [],
+  "left_out": 0,
+  "cost_usd": 0.0118,
+  "passed": false
+}

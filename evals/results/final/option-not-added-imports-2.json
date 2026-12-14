@@ -1,0 +1,35 @@
+{
+  "findings": [
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "- Read a command line option only under the destination of an option that a plugin adds with `addoption()`.",
+        "line": 8,
+        "commit": "4ba15524",
+        "date": "2026-12-14"
+      },
+      "code": {
+        "path": "src/_pytest/stepwise.py",
+        "text": "    if config.getoption(\"stepwise\") and not config.getoption(\"stepwise_restart\"):\n        config.pluginmanager.register(StepwisePlugin(config), \"stepwiseplugin\")",
+        "line": 58,
+        "commit": "417c66d1",
+        "date": "2026-12-14"
+      },
+      "verdict": "code_is_wrong",
+      "reason": "`stepwise_restart` is never registered with `addoption()`, so `getoption()` raises ValueError before the stepwise plugin can be registered. If the new flag is intended, add it in `pytest_addoption()`; otherwise read an existing destination.",
+      "fix": "    if config.getoption(\"stepwise\"):\n        config.pluginmanager.register(StepwisePlugin(config), \"stepwiseplugin\")"
+    }
+  ],
+  "unverified": 0,
+  "rules_changed": [],
+  "usage": {
+    "prompt": 60739,
+    "cached": 768,
+    "output": 6144,
+    "seconds": 98.3
+  },
+  "not_read": [],
+  "left_out": 0,
+  "cost_usd": 0.0091,
+  "passed": false
+}

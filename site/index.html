@@ -58,6 +58,8 @@
   from how the whole codebase does the thing. Each quote is then looked up in git; line numbers and commits come from
   git, and an answer that cannot be proven is dropped.</p>
 <!-- example:start -->
+<p>One from the evaluation. The change looks harmless; what makes it wrong is declared in another file.</p>
+<div class="card"><h3>The code breaks the rule</h3><p>AGENTS.md says &quot;Do not use anything that `_pytest/deprecated.py` marks as deprecated.&quot; The added line calls `FixtureDef.has_location`, which is backed by `FIXTUREDEF_HAS_LOCATION_DEPRECATED` and emits a deprecation warning on every --setup-show run.</p><p class="where">Rule: <code>AGENTS.md</code> line 12</p><pre>Do not use anything that `_pytest/deprecated.py` marks as deprecated.</pre><p class="where">Code: <code>src/_pytest/setuponly.py</code> line 38</p><pre>        if request.config.option.setupshow and fixturedef.has_location:</pre></div>
 <!-- example:end -->
 
   <h2>On popular projects</h2>
@@ -66,6 +68,8 @@
 
   <h2>Does reading everything matter?</h2>
 <!-- results:start -->
+<p>Right answers on changes planted in pytest&#x27;s source and two modules of ours (345K tokens). Reviewing: one change at a time, 13 cases. Auditing: 11 of them planted at once (the others edit the same lines), with nothing saying where to look.</p>
+<div class="scroll"><table><thead><tr><th>How Savant read the code</th><th>Reviewing a change</th><th>Auditing everything</th></tr></thead><tbody><tr><td>Whole repository, one request</td><td>39/39</td><td>33/33</td></tr><tr><td>Changed files and their imports</td><td>39/39</td><td></td></tr><tr><td>Changed files only</td><td>24/39</td><td></td></tr><tr><td>Repository split into 128K pieces</td><td></td><td>27/33</td></tr></tbody></table></div>
 <!-- results:end -->
 
   <h2>What a coding agent does about it</h2>

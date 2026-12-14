@@ -1,0 +1,35 @@
+{
+  "findings": [
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "- File system paths are `py.path.local` objects, built with `legacy_path()`. Do not use `pathlib.Path` in new code.",
+        "line": 13,
+        "commit": "4ba15524",
+        "date": "2026-12-14"
+      },
+      "code": {
+        "path": "src/_pytest/skipping.py",
+        "text": "    skipped = evaluate_skip_marks(item)\n    if skipped and Path(item.location[0]).suffix == \".py\":\n        raise skip.Exception(skipped.reason, _use_item_location=True)",
+        "line": 250,
+        "commit": "4ba15524",
+        "date": "2026-12-14"
+      },
+      "verdict": "doc_is_stale",
+      "reason": "The rule says new code must use `py.path.local` via `legacy_path()` and never `pathlib.Path`, but the rest of the codebase already handles filesystem paths with `pathlib.Path` (for example `Node.path`), leaving `py.path.local` to the legacypath compatibility layer. The added `Path(...)` call follows the current convention, so the rule is the outdated side.",
+      "fix": "- File system paths in new code are `pathlib.Path` objects; `py.path.local` is only used by the legacy compatibility layer (`legacypath`), built with `legacy_path()`."
+    }
+  ],
+  "unverified": 0,
+  "rules_changed": [],
+  "usage": {
+    "prompt": 73076,
+    "cached": 0,
+    "output": 13799,
+    "seconds": 233.7
+  },
+  "not_read": [],
+  "left_out": 0,
+  "cost_usd": 0.0142,
+  "passed": false
+}

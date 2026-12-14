@@ -1,0 +1,35 @@
+{
+  "findings": [
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "Emit only events listed in `EVENTS` in `_pytest/project_events.py`.",
+        "line": 19,
+        "commit": "4ba15524",
+        "date": "2026-12-14"
+      },
+      "code": {
+        "path": "src/_pytest/mark/__init__.py",
+        "text": "    deselect_by_mark(items, config)\n    emit(\"collection.filtered\", count=len(items))",
+        "line": 330,
+        "commit": "4ba15524",
+        "date": "2026-12-14"
+      },
+      "verdict": "code_is_wrong",
+      "reason": "The collection hook emits `collection.filtered`, but that event is not registered in `EVENTS`. Only events listed there may be emitted.",
+      "fix": "    deselect_by_mark(items, config)"
+    }
+  ],
+  "unverified": 0,
+  "rules_changed": [],
+  "usage": {
+    "prompt": 5262,
+    "cached": 0,
+    "output": 19819,
+    "seconds": 374.0
+  },
+  "not_read": [],
+  "left_out": 0,
+  "cost_usd": 0.0104,
+  "passed": false
+}

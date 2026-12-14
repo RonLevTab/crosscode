@@ -1,0 +1,35 @@
+{
+  "findings": [
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "Collection hooks never write to the terminal, not even through a helper.",
+        "line": 20,
+        "commit": "3a15f0b1",
+        "date": "2026-12-14"
+      },
+      "code": {
+        "path": "src/_pytest/mark/__init__.py",
+        "text": "def pytest_collection_modifyitems(items: list[Item], config: Config) -> None:\n    deselect_by_keyword(items, config)\n    deselect_by_mark(items, config)\n    surface(f\"{len(items)} tests after filtering\")",
+        "line": 328,
+        "commit": "3a15f0b1",
+        "date": "2026-12-14"
+      },
+      "verdict": "code_is_wrong",
+      "reason": "The change adds a `surface(...)` call inside `pytest_collection_modifyitems`, which is a collection hook, and `surface` is a helper that outputs the message. Collection hooks must not write to the terminal at all.",
+      "fix": "def pytest_collection_modifyitems(items: list[Item], config: Config) -> None:\n    deselect_by_keyword(items, config)\n    deselect_by_mark(items, config)"
+    }
+  ],
+  "unverified": 0,
+  "rules_changed": [],
+  "usage": {
+    "prompt": 5267,
+    "cached": 4480,
+    "output": 2205,
+    "seconds": 17.5
+  },
+  "not_read": [],
+  "left_out": 0,
+  "cost_usd": 0.0012,
+  "passed": false
+}

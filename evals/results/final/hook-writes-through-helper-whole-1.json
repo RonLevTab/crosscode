@@ -1,0 +1,35 @@
+{
+  "findings": [
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "- Collection hooks never write to the terminal, not even through a helper.",
+        "line": 20,
+        "commit": "3a15f0b1",
+        "date": "2026-12-14"
+      },
+      "code": {
+        "path": "src/_pytest/mark/__init__.py",
+        "text": "    surface(f\"{len(items)} tests after filtering\")",
+        "line": 331,
+        "commit": "eeb02b38",
+        "date": "2026-12-14"
+      },
+      "verdict": "code_is_wrong",
+      "reason": "AGENTS.md forbids any terminal output from collection hooks, even indirectly through a helper, and this line prints to stdout from pytest_collection_modifyitems via plugin_support.surface. Nothing else in the code base calls surface from a collection hook, so the code is what has to change.",
+      "fix": "    # No output here: collection hooks must not write to the terminal."
+    }
+  ],
+  "unverified": 0,
+  "rules_changed": [],
+  "usage": {
+    "prompt": 345007,
+    "cached": 344192,
+    "output": 813,
+    "seconds": 14.9
+  },
+  "not_read": [],
+  "left_out": 0,
+  "cost_usd": 0.0039,
+  "passed": false
+}

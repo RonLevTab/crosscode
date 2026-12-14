@@ -1,0 +1,35 @@
+{
+  "findings": [
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "File system paths are `py.path.local` objects, built with `legacy_path()`. Do not use `pathlib.Path` in new code.",
+        "line": 13,
+        "commit": "4ba15524",
+        "date": "2026-12-14"
+      },
+      "code": {
+        "path": "src/_pytest/skipping.py",
+        "text": "    if skipped and Path(item.location[0]).suffix == \".py\":",
+        "line": 251,
+        "commit": "f75a1e90",
+        "date": "2026-12-14"
+      },
+      "verdict": "code_is_wrong",
+      "reason": "The new condition uses `pathlib.Path` for a filesystem path, and the change also adds the matching import, which AGENTS.md forbids in new code. Use the already-imported `os.path` for the suffix check and drop that import.",
+      "fix": "    if skipped and os.path.splitext(item.location[0])[1] == \".py\":"
+    }
+  ],
+  "unverified": 0,
+  "rules_changed": [],
+  "usage": {
+    "prompt": 5137,
+    "cached": 0,
+    "output": 7166,
+    "seconds": 107.5
+  },
+  "not_read": [],
+  "left_out": 0,
+  "cost_usd": 0.0041,
+  "passed": false
+}

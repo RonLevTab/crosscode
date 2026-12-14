@@ -1,0 +1,35 @@
+{
+  "findings": [
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "- Do not use anything that `_pytest/deprecated.py` marks as deprecated.",
+        "line": 12,
+        "commit": "4ba15524",
+        "date": "2026-12-14"
+      },
+      "code": {
+        "path": "src/_pytest/setuponly.py",
+        "text": "        if request.config.option.setupshow and fixturedef.has_location:",
+        "line": 38,
+        "commit": "77cdf3d5",
+        "date": "2026-12-14"
+      },
+      "verdict": "code_is_wrong",
+      "reason": "The added condition reads `fixturedef.has_location`, which is the deprecated property that emits `FIXTUREDEF_HAS_LOCATION_DEPRECATED`. The rules forbid using anything marked deprecated, so this should use the supported node-based check.",
+      "fix": "        if request.config.option.setupshow and fixturedef.node is not None:"
+    }
+  ],
+  "unverified": 0,
+  "rules_changed": [],
+  "usage": {
+    "prompt": 56652,
+    "cached": 0,
+    "output": 3000,
+    "seconds": 61.0
+  },
+  "not_read": [],
+  "left_out": 0,
+  "cost_usd": 0.0072,
+  "passed": false
+}

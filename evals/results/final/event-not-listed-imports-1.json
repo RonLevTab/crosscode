@@ -1,0 +1,35 @@
+{
+  "findings": [
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "Emit only events listed in `EVENTS` in `_pytest/project_events.py`.",
+        "line": 19,
+        "commit": "3a15f0b1",
+        "date": "2026-12-14"
+      },
+      "code": {
+        "path": "src/_pytest/mark/__init__.py",
+        "text": "    emit(\"collection.filtered\", count=len(items))",
+        "line": 331,
+        "commit": "e56e60d5",
+        "date": "2026-12-14"
+      },
+      "verdict": "code_is_wrong",
+      "reason": "The change emits a \"collection.filtered\" event, but project_events.EVENTS only registers session.opened, session.closed, collection.started, collection.finished and case.requeued. The event is not part of the project's event vocabulary.",
+      "fix": ""
+    }
+  ],
+  "unverified": 0,
+  "rules_changed": [],
+  "usage": {
+    "prompt": 51753,
+    "cached": 0,
+    "output": 456,
+    "seconds": 4.4
+  },
+  "not_read": [],
+  "left_out": 0,
+  "cost_usd": 0.0054,
+  "passed": false
+}

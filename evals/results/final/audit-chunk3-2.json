@@ -1,0 +1,111 @@
+{
+  "findings": [
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "- Read a command line option only under the destination of an option that a plugin adds with `addoption()`.",
+        "line": 8,
+        "commit": "344b716f",
+        "date": "2026-12-14"
+      },
+      "code": {
+        "path": "src/_pytest/pytester.py",
+        "text": "        self._method = self._request.config.getoption(\"--runpytest\")",
+        "line": 710,
+        "commit": "344b716f",
+        "date": "2026-12-14"
+      },
+      "verdict": "code_is_wrong",
+      "reason": "`--runpytest` is registered in this file with `dest=\"runpytest\"`, but it is read by its option string. Reading the destination keeps the lookup valid if the option string is renamed.",
+      "fix": "        self._method = self._request.config.getoption(\"runpytest\")"
+    },
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "- Read a command line option only under the destination of an option that a plugin adds with `addoption()`.",
+        "line": 8,
+        "commit": "344b716f",
+        "date": "2026-12-14"
+      },
+      "code": {
+        "path": "src/_pytest/python.py",
+        "text": "    importmode = config.getoption(\"--import-mode\")",
+        "line": 526,
+        "commit": "344b716f",
+        "date": "2026-12-14"
+      },
+      "verdict": "code_is_wrong",
+      "reason": "The import-mode option is registered under the destination `importmode`, so reading `--import-mode` does not read under a destination. Use the destination name.",
+      "fix": "    importmode = config.getoption(\"importmode\")"
+    },
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "- File system paths are `py.path.local` objects, built with `legacy_path()`. Do not use `pathlib.Path` in new code.",
+        "line": 13,
+        "commit": "344b716f",
+        "date": "2026-12-14"
+      },
+      "code": {
+        "path": "src/_pytest/pytester.py",
+        "text": "        self._path: Path = tmp_path_factory.mktemp(name, numbered=True)",
+        "line": 699,
+        "commit": "344b716f",
+        "date": "2026-12-14"
+      },
+      "verdict": "doc_is_stale",
+      "reason": "`pathlib.Path` is used throughout the package (pytester, python, skipping, terminal, tmpdir), while the legacy `py.path.local` API is kept only at the boundary. The rule describes the pre-migration layout.",
+      "fix": "File system paths are `pathlib.Path` objects; `py.path.local` is legacy and should only appear behind `legacy_path()` at the public API boundary."
+    },
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "- Raise deprecations as the standard library's `DeprecationWarning`. pytest defines no warning classes of its own for them.",
+        "line": 14,
+        "commit": "344b716f",
+        "date": "2026-12-14"
+      },
+      "code": {
+        "path": "src/_pytest/warning_types.py",
+        "text": "class PytestDeprecationWarning(PytestWarning, DeprecationWarning):\n    \"\"\"Warning class for features that will be removed in a future version.\"\"\"",
+        "line": 47,
+        "commit": "344b716f",
+        "date": "2026-12-14"
+      },
+      "verdict": "doc_is_stale",
+      "reason": "pytest defines `PytestDeprecationWarning` and `PytestRemovedIn10Warning`, and stepwise raises the latter for a deprecation. The rule's claim that pytest defines no such classes is out of date.",
+      "fix": "Raise deprecations with `PytestDeprecationWarning` (a subclass of the standard library's `DeprecationWarning`); pytest does define its own warning classes for them."
+    },
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "- Collection hooks never write to the terminal, not even through a helper.",
+        "line": 20,
+        "commit": "344b716f",
+        "date": "2026-12-14"
+      },
+      "code": {
+        "path": "src/_pytest/terminal.py",
+        "text": "    def pytest_collection(self) -> None:\n        if self.isatty():\n            if self.config.option.verbose >= 0:\n                self.write(\"collecting ... \", flush=True, bold=True)",
+        "line": 824,
+        "commit": "344b716f",
+        "date": "2026-12-14"
+      },
+      "verdict": "doc_is_stale",
+      "reason": "The terminal reporter writes collection progress from `pytest_collection` and, through `report_collect`, from `pytest_collectreport`. Suppressing that would remove normal terminal feedback, so the rule needs an exception.",
+      "fix": "Collection hooks never write to the terminal, not even through a helper, except for the terminal reporter's own progress output."
+    }
+  ],
+  "unverified": 0,
+  "rules_changed": [],
+  "usage": {
+    "prompt": 104777,
+    "cached": 768,
+    "output": 43175,
+    "seconds": 795.9
+  },
+  "not_read": [],
+  "left_out": 0,
+  "cost_usd": 0.032,
+  "passed": false
+}

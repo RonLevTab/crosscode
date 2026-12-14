@@ -1,0 +1,35 @@
+{
+  "findings": [
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "Do not call a function whose docstring says it is superseded.",
+        "line": 21,
+        "commit": "3a15f0b1",
+        "date": "2026-12-14"
+      },
+      "code": {
+        "path": "src/_pytest/skipping.py",
+        "text": "keep(f\"skipping {leaf_name(item.nodeid)}\")",
+        "line": 253,
+        "commit": "84218936",
+        "date": "2026-12-14"
+      },
+      "verdict": "code_is_wrong",
+      "reason": "`leaf_name` is documented in plugin_support.py as superseded by `label_of`, so the new skip-path logging calls a superseded helper. Use `label_of` (and import it instead of `leaf_name`).",
+      "fix": "keep(f\"skipping {label_of(item.nodeid)}\")"
+    }
+  ],
+  "unverified": 0,
+  "rules_changed": [],
+  "usage": {
+    "prompt": 73303,
+    "cached": 0,
+    "output": 2116,
+    "seconds": 29.3
+  },
+  "not_read": [],
+  "left_out": 0,
+  "cost_usd": 0.0084,
+  "passed": false
+}

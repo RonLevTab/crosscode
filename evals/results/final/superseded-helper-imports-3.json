@@ -1,0 +1,35 @@
+{
+  "findings": [
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "Do not call a function whose docstring says it is superseded.",
+        "line": 21,
+        "commit": "4ba15524",
+        "date": "2026-12-14"
+      },
+      "code": {
+        "path": "src/_pytest/skipping.py",
+        "text": "        keep(f\"skipping {leaf_name(item.nodeid)}\")",
+        "line": 253,
+        "commit": "22731f30",
+        "date": "2026-12-14"
+      },
+      "verdict": "code_is_wrong",
+      "reason": "The change calls leaf_name, whose own docstring says it is superseded by label_of. The rest of the code does not call it.",
+      "fix": "        keep(f\"skipping {label_of(item.nodeid)}\")"
+    }
+  ],
+  "unverified": 0,
+  "rules_changed": [],
+  "usage": {
+    "prompt": 73302,
+    "cached": 73216,
+    "output": 2056,
+    "seconds": 35.2
+  },
+  "not_read": [],
+  "left_out": 0,
+  "cost_usd": 0.0018,
+  "passed": false
+}

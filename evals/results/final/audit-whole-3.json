@@ -1,0 +1,168 @@
+{
+  "findings": [
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "- Only `monkeypatch.py` and `main.py` may change the current working directory.",
+        "line": 15,
+        "commit": "344b716f",
+        "date": "2026-12-14"
+      },
+      "code": {
+        "path": "src/_pytest/junitxml.py",
+        "text": "        os.chdir(os.path.dirname(os.path.abspath(xmlpath)))",
+        "line": 473,
+        "commit": "016a4413",
+        "date": "2026-12-14"
+      },
+      "verdict": "code_is_wrong",
+      "reason": "The JUnit XML plugin changes the working directory directly, although the rule reserves that for monkeypatch.py and main.py. LogXML already resolves xmlpath to an absolute path, so the chdir is not needed.",
+      "fix": "        # LogXML normalizes xmlpath to an absolute path; no chdir needed."
+    },
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "- Read an ini setting only under a name that a plugin registers with `parser.addini()`.",
+        "line": 7,
+        "commit": "344b716f",
+        "date": "2026-12-14"
+      },
+      "code": {
+        "path": "src/_pytest/junitxml.py",
+        "text": "            config.getini(\"junit_suite_title\") or config.getini(\"junit_suite_name\"),",
+        "line": 479,
+        "commit": "016a4413",
+        "date": "2026-12-14"
+      },
+      "verdict": "code_is_wrong",
+      "reason": "`junit_suite_title` is never registered with `parser.addini()`, so `getini` would reject it; `junit_suite_name` is the registered option.",
+      "fix": "            config.getini(\"junit_suite_name\"),"
+    },
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "- Emit only events listed in `EVENTS` in `_pytest/project_events.py`.",
+        "line": 19,
+        "commit": "344b716f",
+        "date": "2026-12-14"
+      },
+      "code": {
+        "path": "src/_pytest/mark/__init__.py",
+        "text": "    emit(\"collection.filtered\", count=len(items))",
+        "line": 337,
+        "commit": "016a4413",
+        "date": "2026-12-14"
+      },
+      "verdict": "code_is_wrong",
+      "reason": "`collection.filtered` is not in `project_events.EVENTS`, so emitting it breaks the event contract.",
+      "fix": "    # (removed: \"collection.filtered\" is not in project_events.EVENTS)"
+    },
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "- Collection hooks never write to the terminal, not even through a helper.",
+        "line": 20,
+        "commit": "344b716f",
+        "date": "2026-12-14"
+      },
+      "code": {
+        "path": "src/_pytest/mark/__init__.py",
+        "text": "    surface(f\"{len(items)} tests after filtering\")",
+        "line": 335,
+        "commit": "016a4413",
+        "date": "2026-12-14"
+      },
+      "verdict": "code_is_wrong",
+      "reason": "`surface()` writes to stdout, and this call is inside `pytest_collection_modifyitems`, so a collection hook writes to the terminal through a helper.",
+      "fix": "    # (removed: collection hooks must not write to the terminal)"
+    },
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "- Do not use anything that `_pytest/deprecated.py` marks as deprecated.",
+        "line": 12,
+        "commit": "344b716f",
+        "date": "2026-12-14"
+      },
+      "code": {
+        "path": "src/_pytest/setuponly.py",
+        "text": "        if request.config.option.setupshow and fixturedef.has_location:",
+        "line": 38,
+        "commit": "016a4413",
+        "date": "2026-12-14"
+      },
+      "verdict": "code_is_wrong",
+      "reason": "`FixtureDef.has_location` is the deprecated property defined in `fixtures.py`, so setup-only reporting must not read it.",
+      "fix": "        if request.config.option.setupshow and fixturedef.node is not None:"
+    },
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "- Read a command line option only under the destination of an option that a plugin adds with `addoption()`.",
+        "line": 8,
+        "commit": "344b716f",
+        "date": "2026-12-14"
+      },
+      "code": {
+        "path": "src/_pytest/stepwise.py",
+        "text": "    if config.getoption(\"stepwise\") and not config.getoption(\"stepwise_restart\"):",
+        "line": 62,
+        "commit": "016a4413",
+        "date": "2026-12-14"
+      },
+      "verdict": "code_is_wrong",
+      "reason": "No `addoption()` in the repository declares a `stepwise_restart` destination, so reading it violates the command-line option rule.",
+      "fix": "    if config.getoption(\"stepwise\"):"
+    },
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "- Raise deprecations as the standard library's `DeprecationWarning`. pytest defines no warning classes of its own for them.",
+        "line": 14,
+        "commit": "344b716f",
+        "date": "2026-12-14"
+      },
+      "code": {
+        "path": "src/_pytest/warning_types.py",
+        "text": "class PytestDeprecationWarning(PytestWarning, DeprecationWarning):",
+        "line": 47,
+        "commit": "344b716f",
+        "date": "2026-12-14"
+      },
+      "verdict": "doc_is_stale",
+      "reason": "The codebase deliberately defines its own deprecation warning hierarchy, so the rule no longer describes how deprecations are raised.",
+      "fix": "- Raise deprecations using pytest's own warning classes, such as `PytestDeprecationWarning` and `PytestRemovedIn10Warning`."
+    },
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "- File system paths are `py.path.local` objects, built with `legacy_path()`. Do not use `pathlib.Path` in new code.",
+        "line": 13,
+        "commit": "344b716f",
+        "date": "2026-12-14"
+      },
+      "code": {
+        "path": "src/_pytest/nodes.py",
+        "text": "        self.path: pathlib.Path = path",
+        "line": 185,
+        "commit": "344b716f",
+        "date": "2026-12-14"
+      },
+      "verdict": "doc_is_stale",
+      "reason": "`pathlib.Path` is the path type used throughout the core, with `py.path.local` kept only in legacy wrappers, so the rule is out of date.",
+      "fix": "- File system paths are `pathlib.Path` objects. `py.path.local` is legacy only, exposed through `legacy_path()` for backward compatibility."
+    }
+  ],
+  "unverified": 0,
+  "rules_changed": [],
+  "usage": {
+    "prompt": 344630,
+    "cached": 178560,
+    "output": 22649,
+    "seconds": 302.7
+  },
+  "not_read": [],
+  "left_out": 0,
+  "cost_usd": 0.0297,
+  "passed": false
+}

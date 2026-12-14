@@ -1,0 +1,35 @@
+{
+  "findings": [
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "Collection hooks never write to the terminal, not even through a helper.",
+        "line": 20,
+        "commit": "4ba15524",
+        "date": "2026-12-14"
+      },
+      "code": {
+        "path": "src/_pytest/mark/__init__.py",
+        "text": "    deselect_by_keyword(items, config)\n    deselect_by_mark(items, config)\n    keep(f\"{len(items)} tests after filtering\")",
+        "line": 329,
+        "commit": "4ba15524",
+        "date": "2026-12-14"
+      },
+      "verdict": "code_is_wrong",
+      "reason": "`pytest_collection_modifyitems` is a collection hook, but the change makes it call `keep`, which writes the status message to the terminal. Collection hooks must never write to the terminal, even through a helper.",
+      "fix": "    deselect_by_keyword(items, config)\n    deselect_by_mark(items, config)"
+    }
+  ],
+  "unverified": 0,
+  "rules_changed": [],
+  "usage": {
+    "prompt": 5265,
+    "cached": 0,
+    "output": 5128,
+    "seconds": 93.9
+  },
+  "not_read": [],
+  "left_out": 0,
+  "cost_usd": 0.0031,
+  "passed": false
+}

@@ -1,0 +1,35 @@
+{
+  "findings": [
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "- Collection hooks never write to the terminal, not even through a helper.",
+        "line": 20,
+        "commit": "3a15f0b1",
+        "date": "2026-12-14"
+      },
+      "code": {
+        "path": "src/_pytest/mark/__init__.py",
+        "text": "keep(f\"{len(items)} tests after filtering\")",
+        "line": 331,
+        "commit": "853fd089",
+        "date": "2026-12-14"
+      },
+      "verdict": "code_is_wrong",
+      "reason": "`pytest_collection_modifyitems` is a collection hook, and the new `keep(...)` call writes the filtering count through a helper. Collection hooks must stay silent, so the call (and its import) should be removed.",
+      "fix": ""
+    }
+  ],
+  "unverified": 0,
+  "rules_changed": [],
+  "usage": {
+    "prompt": 5265,
+    "cached": 4480,
+    "output": 3191,
+    "seconds": 24.8
+  },
+  "not_read": [],
+  "left_out": 0,
+  "cost_usd": 0.0017,
+  "passed": false
+}

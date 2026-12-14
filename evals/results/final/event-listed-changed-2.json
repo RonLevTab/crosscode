@@ -1,0 +1,35 @@
+{
+  "findings": [
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "Emit only events listed in `EVENTS` in `_pytest/project_events.py`.",
+        "line": 19,
+        "commit": "4ba15524",
+        "date": "2026-12-14"
+      },
+      "code": {
+        "path": "src/_pytest/mark/__init__.py",
+        "text": "emit(\"collection.finished\", count=len(items))",
+        "line": 331,
+        "commit": "03fd863d",
+        "date": "2026-12-14"
+      },
+      "verdict": "unsure",
+      "reason": "The change deliberately emits a collection-finished event, but it does not touch `_pytest/project_events.py`, and that file is not available to confirm whether `collection.finished` is registered in `EVENTS`.",
+      "fix": ""
+    }
+  ],
+  "unverified": 0,
+  "rules_changed": [],
+  "usage": {
+    "prompt": 5260,
+    "cached": 4480,
+    "output": 13167,
+    "seconds": 259.6
+  },
+  "not_read": [],
+  "left_out": 0,
+  "cost_usd": 0.0067,
+  "passed": false
+}

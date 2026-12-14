@@ -1,0 +1,35 @@
+{
+  "findings": [
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "Collection hooks never write to the terminal, not even through a helper.",
+        "line": 20,
+        "commit": "4ba15524",
+        "date": "2026-12-14"
+      },
+      "code": {
+        "path": "src/_pytest/mark/__init__.py",
+        "text": "surface(f\"{len(items)} tests after filtering\")",
+        "line": 331,
+        "commit": "d9f15349",
+        "date": "2026-12-14"
+      },
+      "verdict": "code_is_wrong",
+      "reason": "The added call runs inside the pytest_collection_modifyitems collection hook, and surface() writes directly to stdout. Collection output must go through pytest's reporting mechanisms rather than the terminal.",
+      "fix": "    # Report counts through pytest's reporting mechanisms, not from a collection hook."
+    }
+  ],
+  "unverified": 0,
+  "rules_changed": [],
+  "usage": {
+    "prompt": 51793,
+    "cached": 0,
+    "output": 993,
+    "seconds": 19.8
+  },
+  "not_read": [],
+  "left_out": 0,
+  "cost_usd": 0.0057,
+  "passed": false
+}

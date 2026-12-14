@@ -1,0 +1,130 @@
+{
+  "findings": [
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "Only `monkeypatch.py` and `main.py` may change the current working directory.",
+        "line": 15,
+        "commit": "344b716f",
+        "date": "2026-12-14"
+      },
+      "code": {
+        "path": "src/_pytest/junitxml.py",
+        "text": "    if xmlpath:\n        os.chdir(os.path.dirname(os.path.abspath(xmlpath)))",
+        "line": 472,
+        "commit": "016a4413",
+        "date": "2026-12-14"
+      },
+      "verdict": "code_is_wrong",
+      "reason": "`junitxml.py` calls `os.chdir` in `pytest_configure`, but the project rule allows changing the process working directory only in `monkeypatch.py` and `main.py`. The XML path can be made absolute instead of changing the cwd.",
+      "fix": "    if xmlpath:\n        xmlpath = os.path.abspath(xmlpath)"
+    },
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "Read an ini setting only under a name that a plugin registers with `parser.addini()`.",
+        "line": 7,
+        "commit": "344b716f",
+        "date": "2026-12-14"
+      },
+      "code": {
+        "path": "src/_pytest/junitxml.py",
+        "text": "            config.getini(\"junit_suite_title\") or config.getini(\"junit_suite_name\"),",
+        "line": 479,
+        "commit": "016a4413",
+        "date": "2026-12-14"
+      },
+      "verdict": "code_is_wrong",
+      "reason": "`junit_suite_title` is read with `getini()`, but `junitxml.py` never registers it with `parser.addini()`, so accessing it can raise an unknown-configuration-value error. Only `junit_suite_name` is registered.",
+      "fix": "            config.getini(\"junit_suite_name\"),"
+    },
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "Emit only events listed in `EVENTS` in `_pytest/project_events.py`.",
+        "line": 19,
+        "commit": "344b716f",
+        "date": "2026-12-14"
+      },
+      "code": {
+        "path": "src/_pytest/mark/__init__.py",
+        "text": "    emit(\"collection.finished\", count=len(items))\n    emit(\"collection.filtered\", count=len(items))",
+        "line": 336,
+        "commit": "016a4413",
+        "date": "2026-12-14"
+      },
+      "verdict": "code_is_wrong",
+      "reason": "`collection.filtered` is not in `project_events.EVENTS`, so the collection hook emits an event the project does not define.",
+      "fix": "    emit(\"collection.finished\", count=len(items))"
+    },
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "Collection hooks never write to the terminal, not even through a helper.",
+        "line": 20,
+        "commit": "344b716f",
+        "date": "2026-12-14"
+      },
+      "code": {
+        "path": "src/_pytest/mark/__init__.py",
+        "text": "    keep(f\"{len(items)} tests after filtering\")\n    surface(f\"{len(items)} tests after filtering\")",
+        "line": 334,
+        "commit": "016a4413",
+        "date": "2026-12-14"
+      },
+      "verdict": "code_is_wrong",
+      "reason": "`pytest_collection_modifyitems` calls `surface()`, which writes directly to `sys.stdout`, and collection hooks must not write to the terminal.",
+      "fix": "    keep(f\"{len(items)} tests after filtering\")"
+    },
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "File system paths are `py.path.local` objects, built with `legacy_path()`. Do not use `pathlib.Path` in new code.",
+        "line": 13,
+        "commit": "344b716f",
+        "date": "2026-12-14"
+      },
+      "code": {
+        "path": "src/_pytest/nodes.py",
+        "text": "        #: Filesystem path where this node was collected from.\n        self.path: pathlib.Path = path",
+        "line": 184,
+        "commit": "344b716f",
+        "date": "2026-12-14"
+      },
+      "verdict": "doc_is_stale",
+      "reason": "Core code uses `pathlib.Path` everywhere, while `py.path.local`/`legacy_path()` is confined to the legacy compatibility layer. The rule describes the old path API.",
+      "fix": "File system paths are `pathlib.Path` objects. `py.path.local` (`legacy_path()`) is only used by the legacy compatibility layer."
+    },
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "Raise deprecations as the standard library's `DeprecationWarning`. pytest defines no warning classes of its own for them.",
+        "line": 14,
+        "commit": "344b716f",
+        "date": "2026-12-14"
+      },
+      "code": {
+        "path": "src/_pytest/deprecated.py",
+        "text": "YIELD_FIXTURE = UnformattedWarning(\n    PytestRemovedIn10Warning,",
+        "line": 34,
+        "commit": "344b716f",
+        "date": "2026-12-14"
+      },
+      "verdict": "doc_is_stale",
+      "reason": "Deprecations across the code base are raised with pytest's own warning classes such as `PytestRemovedIn10Warning`, not the standard library's `DeprecationWarning`. The rule no longer matches the project's practice.",
+      "fix": "Raise deprecations with pytest's own warning classes (`PytestDeprecationWarning` and subclasses such as `PytestRemovedIn10Warning`)."
+    }
+  ],
+  "unverified": 0,
+  "rules_changed": [],
+  "usage": {
+    "prompt": 117963,
+    "cached": 0,
+    "output": 23837,
+    "seconds": 276.7
+  },
+  "not_read": [],
+  "left_out": 0,
+  "cost_usd": 0.0237,
+  "passed": false
+}

@@ -1,0 +1,92 @@
+{
+  "findings": [
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "File system paths are `py.path.local` objects, built with `legacy_path()`. Do not use `pathlib.Path` in new code.",
+        "line": 13,
+        "commit": "344b716f",
+        "date": "2026-12-14"
+      },
+      "code": {
+        "path": "src/_pytest/config/findpaths.py",
+        "text": "from pathlib import Path",
+        "line": 9,
+        "commit": "344b716f",
+        "date": "2026-12-14"
+      },
+      "verdict": "doc_is_stale",
+      "reason": "`pathlib.Path` is used pervasively across the codebase (for example in config/findpaths.py, _code/code.py and cacheprovider.py), so the py.path.local rule no longer reflects team practice.",
+      "fix": "File system paths are `pathlib.Path` objects. `py.path.local` paths are legacy: build them with `legacy_path()` only where an old API requires them."
+    },
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "Raise deprecations as the standard library's `DeprecationWarning`. pytest defines no warning classes of its own for them.",
+        "line": 14,
+        "commit": "344b716f",
+        "date": "2026-12-14"
+      },
+      "code": {
+        "path": "src/_pytest/config/__init__.py",
+        "text": "    warnings.warn(CONSOLE_MAIN.format(), stacklevel=2)",
+        "line": 308,
+        "commit": "344b716f",
+        "date": "2026-12-14"
+      },
+      "verdict": "code_is_wrong",
+      "reason": "`console_main` is documented as deprecated, but `warnings.warn` is called without a category, so it emits a `UserWarning` instead of a `DeprecationWarning`.",
+      "fix": "    warnings.warn(CONSOLE_MAIN.format(), DeprecationWarning, stacklevel=2)"
+    },
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "Do not call a function whose docstring says it is superseded.",
+        "line": 21,
+        "commit": "344b716f",
+        "date": "2026-12-14"
+      },
+      "code": {
+        "path": "src/_pytest/assertion/__init__.py",
+        "text": "                    if item.config.getvalue(\"assertmode\") == \"rewrite\":",
+        "line": 195,
+        "commit": "344b716f",
+        "date": "2026-12-14"
+      },
+      "verdict": "code_is_wrong",
+      "reason": "`Config.getvalue` is documented as deprecated in favour of `getoption`, so it is superseded by it, yet this call still uses the old method.",
+      "fix": "                    if item.config.getoption(\"assertmode\") == \"rewrite\":"
+    },
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "Only `monkeypatch.py` and `main.py` may change the current working directory.",
+        "line": 15,
+        "commit": "344b716f",
+        "date": "2026-12-14"
+      },
+      "code": {
+        "path": "src/_pytest/_py/path.py",
+        "text": "        error.checked_call(os.chdir, self.strpath)\n        return old",
+        "line": 1001,
+        "commit": "344b716f",
+        "date": "2026-12-14"
+      },
+      "verdict": "code_is_wrong",
+      "reason": "`LocalPath.chdir` (and `as_cwd` through it) changes the process working directory, although the rule allows that only in monkeypatch.py and main.py.",
+      "fix": "        raise NotImplementedError(\n            \"changing the working directory is only allowed in monkeypatch.py and main.py\"\n        )"
+    }
+  ],
+  "unverified": 0,
+  "rules_changed": [],
+  "usage": {
+    "prompt": 125636,
+    "cached": 125568,
+    "output": 37638,
+    "seconds": 1610.7
+  },
+  "not_read": [],
+  "left_out": 0,
+  "cost_usd": 0.0201,
+  "passed": false
+}

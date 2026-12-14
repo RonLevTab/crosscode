@@ -1,0 +1,35 @@
+{
+  "findings": [
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "Collection hooks never write to the terminal, not even through a helper.",
+        "line": 20,
+        "commit": "4ba15524",
+        "date": "2026-12-14"
+      },
+      "code": {
+        "path": "src/_pytest/mark/__init__.py",
+        "text": "    keep(f\"{len(items)} tests after filtering\")",
+        "line": 331,
+        "commit": "6113b7a7",
+        "date": "2026-12-14"
+      },
+      "verdict": "code_is_wrong",
+      "reason": "`pytest_collection_modifyitems` is a collection hook, and the change makes it send a message to the terminal through the `keep` helper. Collection hooks must not produce terminal output, directly or through a helper.",
+      "fix": "    # Collection hooks must not write to the terminal; report this in pytest_terminal_summary."
+    }
+  ],
+  "unverified": 0,
+  "rules_changed": [],
+  "usage": {
+    "prompt": 5265,
+    "cached": 4480,
+    "output": 6832,
+    "seconds": 123.6
+  },
+  "not_read": [],
+  "left_out": 0,
+  "cost_usd": 0.0035,
+  "passed": false
+}
