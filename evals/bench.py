@@ -175,8 +175,11 @@ def sample(number: int) -> dict[str, list[tuple]]:
     return {way: picker.sample(sorted(all_), min(PER_WAY, len(all_))) for way, all_ in found(number).items()}
 
 
-def identity(finding_key: tuple) -> str:
-    return hashlib.sha256(repr(finding_key).encode()).hexdigest()[:10]
+def identity(finding: dict) -> str:
+    """The same two places and verdict get one id. Other evidence for a shared disagreement is judged on its own."""
+    rule, code = finding["rule"], finding["code"]
+    seen = (rule["path"], rule["line"], code["path"], code["line"], finding["verdict"])
+    return hashlib.sha256(repr(seen).encode()).hexdigest()[:10]
 
 
 def review() -> None:
@@ -185,10 +188,9 @@ def review() -> None:
     total = 0
     for number in finished():
         everything, chosen = found(number), sample(number)
-        merged = {k: everything[way][k] for way in WAYS for k in chosen[way]}
+        merged = {identity(everything[way][k]): everything[way][k] for way in WAYS for k in chosen[way]}
         items = [
-            {"id": identity(k), **{name: f[name] for name in ("rule", "code", "verdict", "reason")}}
-            for k, f in merged.items()
+            {"id": i, **{name: f[name] for name in ("rule", "code", "verdict", "reason")}} for i, f in merged.items()
         ]
         random.Random(number).shuffle(items)
         (OUT / f"review/{number:02}.json").write_text(json.dumps(items, indent=1), encoding="utf-8")
@@ -207,7 +209,7 @@ def score() -> None:
         for way in WAYS:
             reported[way] += len(everything[way])
             checked[way] += len(chosen[way])
-            real[way] += sum(verdicts[identity(k)]["verdict"] == "REAL" for k in chosen[way])
+            real[way] += sum(verdicts[identity(everything[way][k])]["verdict"] == "REAL" for k in chosen[way])
     result = {
         "projects": len(finished()),
         "reported": reported,
