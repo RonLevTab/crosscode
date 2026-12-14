@@ -1,3 +1,123 @@
 # Referee
 
-Your coding agent's rules against your code: who is wrong, with proof.
+**Your coding agent's rules against your code: who is wrong, with proof.** Built on [SubQ Savant](https://subq.ai).
+
+Coding agents obey `CLAUDE.md`, `AGENTS.md`, ADRs, `plan.md` and memory files. Code moves and those files don't, or an
+agent breaks a rule and nobody notices. Referee reads the whole repository in one request, finds every place the two
+disagree, and says which side to fix:
+
+> ### The doc is out of date
+> ADR 0002 replaces `requests` with `httpx`, and `beanline/http.py` already uses `httpx` consistently.
+>
+> Rule: `CLAUDE.md` line 7, commit 5391bc33
+> ```
+> - Call other services with `requests`, through `beanline/http.py`.
+> ```
+> Code: `beanline/http.py` line 5, commit ecfce0b8
+> ```
+> httpx.post(url, json=body, timeout=10).raise_for_status()
+> ```
+
+Every quote is looked up in git before you see it. Line numbers, commits and dates come from git, not from the model.
+
+## Why "who is wrong" matters
+
+A 2026 preprint, not yet peer reviewed, found that two coding agents followed an out-of-date instruction file over the
+code in 90.1% of choices (649 of 720, on 40 small Python projects), and that one added sentence telling them to follow
+the existing code turned that around ([Xu and Wu, arXiv 2610.30571](https://arxiv.org/abs/2610.30571)).
+
+That sentence assumes the code is right. When the code is the mistake, it tells the agent to copy the mistake. Referee
+decides case by case.
+
+## Use it on pull requests
+
+Add your SubQ key as the repository secret `SUBQ_API_KEY`, then add `.github/workflows/referee.yml`:
+
+```yaml
+name: referee
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled]
+permissions:
+  contents: read
+  pull-requests: write
+jobs:
+  referee: # no `if:` here: GitHub counts a skipped job as a pass
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+      - uses: RonLevTab/referee@main
+        with:
+          subq-api-key: ${{ secrets.SUBQ_API_KEY }}
+          # exclude: tests/fixtures  *.sql
+```
+
+What happens:
+
+- A coding agent pushes and opens a pull request. Referee reviews it and fails the check if rules and code disagree.
+- Where the wrong lines are ones the pull request wrote, the fix is a one-click suggestion.
+- The agent fixes and pushes; Referee checks again. After three failed rounds it asks for a person.
+- The rules are read from the **base** branch, so a pull request cannot pass by editing them. Accepting a rule change
+  takes a person adding the `rules-ok` label.
+
+## Use it on your machine
+
+```bash
+uvx --from git+https://github.com/RonLevTab/referee referee check --dry-run      # what would be sent
+uvx --from git+https://github.com/RonLevTab/referee referee check                # the whole repository
+uvx --from git+https://github.com/RonLevTab/referee referee check --base main    # just your change
+```
+
+It exits 0 when rules and code agree, 1 when they don't, 2 when it could not check.
+
+## How it uses Savant
+
+- **One request holds everything:** every rule document, every source file, recent history and, for a review, the diff.
+  Nothing is chunked, ranked or summarised, so a rule can be checked against code a thousand files away, and "is this
+  rule still true?" can be answered from how the whole codebase does the thing.
+- **The repository comes first and does not change between review rounds,** so SubQ serves it from cache: in the
+  evaluation, 343,808 of 344,358 input tokens were cached after the first request.
+- **Strict JSON schema** for the answer, `reasoning_effort` high, streamed, retried when the stream stalls.
+- **Quotes are verified** against git afterwards. An answer whose quotes are not found is dropped and counted.
+
+```
+git  →  corpus  →  Savant  →  verify quotes in git  →  review / terminal
+```
+
+## Does reading everything matter?
+
+<!-- results -->
+
+## What a coding agent does about it
+
+<!-- harm -->
+
+## Limits
+
+- The quotes are verified; the judgement about which side is wrong is a model's. Read it before acting.
+- The evaluation uses changes planted in real code (pytest) and small invented repositories. It is not a study of how
+  often these mistakes happen in practice.
+- A suggested fix can be incomplete: in one report it moved a query into a helper it did not write.
+- One request holds about 3.3 million tokens. Use `--exclude` to leave folders out of a larger repository.
+- Your code is sent to SubQ's API. Git-ignored files, `.env` files, keys, lockfiles and binaries are not.
+- Someone who can edit the workflow or add labels can get round the check. Branch protection with a required human
+  review is the real lock.
+
+## Develop
+
+```bash
+uv run pytest && uv run ruff check                       # no key needed
+uv run python evals/fake.py --check --env-file .env      # two small invented repositories with known answers
+uv run python evals/run.py --runs 3 --env-file .env      # reviews: whole repository vs part of it
+uv run python evals/run.py --audit --runs 3 --env-file .env
+uv run python evals/harm.py --env-file .env              # needs the `claude` CLI
+```
+
+## Credits
+
+The evaluation plants changes in the source of [pytest](https://github.com/pytest-dev/pytest) (MIT), taken from the
+installed package. Referee's one dependency is the [openai](https://github.com/openai/openai-python) client
+(Apache-2.0). Referee is MIT licensed.

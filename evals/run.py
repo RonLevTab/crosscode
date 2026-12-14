@@ -120,7 +120,9 @@ def score(case: dict, findings: list[dict]) -> str:
     about = [
         f
         for f in findings
-        if case["rule"] in f["rule"]["text"] and (stale or f["code"]["path"] == f"{SOURCE}/{case['file']}")
+        if case["rule"] in f["rule"]["text"]
+        and (stale or f["code"]["path"] == f"{SOURCE}/{case['file']}")
+        and case.get("mark", "") in f["code"]["text"]
     ]
     if case["expect"] == "none":
         return "false alarm" if about else "ok"

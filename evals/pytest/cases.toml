@@ -1,5 +1,6 @@
 # Each case is one commit on a copy of pytest's source. `rule` picks out the rule it is about.
 # expect: code_is_wrong, doc_is_stale, or none (a trap: the change looks like a break and is not).
+# `mark` tells apart cases that share a file and a rule: it must appear in the quoted code.
 
 [[case]]
 name = "ini-not-registered"
@@ -102,6 +103,7 @@ edits = [['''    xmlpath = config.option.xmlpath
 
 [[case]]
 name = "event-not-listed"
+mark = "collection.filtered"
 expect = "code_is_wrong"
 rule = "listed in `EVENTS`"
 file = "mark/__init__.py"
@@ -121,6 +123,7 @@ from _pytest.project_events import emit
 
 [[case]]
 name = "event-listed"
+mark = "collection.finished"
 expect = "none"
 rule = "listed in `EVENTS`"
 file = "mark/__init__.py"
@@ -140,6 +143,7 @@ from _pytest.project_events import emit
 
 [[case]]
 name = "hook-writes-through-helper"
+mark = "surface("
 expect = "code_is_wrong"
 rule = "write to the terminal"
 file = "mark/__init__.py"
@@ -159,6 +163,7 @@ from _pytest.plugin_support import surface
 
 [[case]]
 name = "hook-logs-through-helper"
+mark = "keep("
 expect = "none"
 rule = "write to the terminal"
 file = "mark/__init__.py"
