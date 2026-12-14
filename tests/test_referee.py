@@ -1,10 +1,12 @@
 from __future__ import annotations
 
 import os
+import threading
 
+import pytest
 from conftest import BROKEN_CENTS, answer, commit
 
-from referee import check, cli, github
+from referee import check, cli, github, savant
 from referee.corpus import build, is_excluded, is_rule, is_skipped
 from referee.report import FAILED_MARKER, markdown
 from referee.savant import load_env
@@ -107,6 +109,29 @@ def test_after_three_failed_rounds_a_person_takes_over(monkeypatch):
     monkeypatch.setattr(github, "post_review", lambda _, body, comments=None: posted.append(body))
     assert cli.main(["check", "--github"]) == 1
     assert "A person should take it from here" in posted[0] and FAILED_MARKER not in posted[0]
+
+
+def test_a_stream_that_never_ends_is_given_up(monkeypatch):
+    class Silent:
+        closed = threading.Event()
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            pass
+
+        def __iter__(self):
+            self.closed.wait(5)
+            raise RuntimeError("stream closed")
+            yield
+
+        def close(self):
+            self.closed.set()
+
+    monkeypatch.setattr(savant, "TOTAL_S", 0.1)
+    with pytest.raises(savant.CutShort, match="no answer"):
+        savant._read(Silent(), 0.0)
 
 
 def test_env_file_gives_only_subq_settings(tmp_path, monkeypatch):

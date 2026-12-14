@@ -51,6 +51,7 @@ def markdown(report: Report) -> str:
     dropped = f", {report.unverified} unproven answers dropped" if report.unverified else ""
     out.append(
         f"<sub>{usage.prompt:,} tokens read in one request ({usage.cached:,} cached), "
-        f"${usage.cost_usd:.3f}, {usage.seconds:.0f}s{dropped}.</sub>"
+        f"${usage.cost_usd:.3f}, {usage.seconds:.0f}s{dropped}. "
+        "Written by an AI (SubQ Savant): check it before acting.</sub>"
     )
     return "\n\n".join(out) + "\n"

@@ -5,6 +5,7 @@ from __future__ import annotations
 import os
 import random
 import sys
+import threading
 import time
 from pathlib import Path
 from typing import Any
@@ -17,7 +18,8 @@ from referee.models import Usage
 BASE_URL = "https://api.subq.ai/v1"
 MODEL = "subq-savant-1.4"
 ATTEMPTS = 8  # about seven minutes of waiting: a busy account frees up
-QUIET_S = 300  # the longest silence between two chunks before the request is tried again
+QUIET_S = 300  # the longest silence on the wire before the request is tried again
+TOTAL_S = 900  # and the longest a request may take at all: keep-alives can hold a dead stream open
 RETRY_STATUS = {408, 409, 425, 429}
 
 
@@ -46,21 +48,37 @@ def _retryable(error: Exception) -> bool:
 def _read(stream: Any, started: float) -> tuple[str, Usage]:
     parts: list[str] = []
     finish, usage = None, Usage()
-    with stream:
-        for chunk in stream:
-            if chunk.usage:
-                details = chunk.usage.prompt_tokens_details
-                usage = Usage(
-                    prompt=chunk.usage.prompt_tokens,
-                    cached=(details.cached_tokens or 0) if details else 0,
-                    output=chunk.usage.completion_tokens,
-                    seconds=round(time.monotonic() - started, 1),
-                )
-            for choice in chunk.choices:
-                parts.append(choice.delta.content or "")
-                finish = choice.finish_reason or finish
+    late = threading.Event()
+
+    def give_up() -> None:
+        late.set()
+        stream.close()
+
+    watchdog = threading.Timer(TOTAL_S, give_up)
+    watchdog.daemon = True
+    watchdog.start()
+    try:
+        with stream:
+            for chunk in stream:
+                if chunk.usage:
+                    details = chunk.usage.prompt_tokens_details
+                    usage = Usage(
+                        prompt=chunk.usage.prompt_tokens,
+                        cached=(details.cached_tokens or 0) if details else 0,
+                        output=chunk.usage.completion_tokens,
+                        seconds=round(time.monotonic() - started, 1),
+                    )
+                for choice in chunk.choices:
+                    parts.append(choice.delta.content or "")
+                    finish = choice.finish_reason or finish
+    except Exception as error:
+        if late.is_set():  # closing the stream under the reader raises whatever it raises
+            raise CutShort(f"no answer within {TOTAL_S}s") from error
+        raise
+    finally:
+        watchdog.cancel()
     if finish is None:
-        raise CutShort("the answer was cut off")
+        raise CutShort(f"no answer within {TOTAL_S}s" if late.is_set() else "the answer was cut off")
     if finish != "stop":
         raise SavantError(f"the answer ended early (finish_reason={finish})")
     return "".join(parts), usage

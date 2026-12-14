@@ -109,7 +109,7 @@ nothing about larger ones, and we do not claim Referee prevents this harm. Every
 
 ## Limits
 
-- The quotes are verified; the judgement about which side is wrong is a model's. Read it before acting.
+- Reports are AI-generated. The quotes are verified; which side is wrong is the model's judgement. Read before acting.
 - The evaluation uses changes planted in real code (pytest) and small invented repositories. It is not a study of how
   often these mistakes happen in practice.
 - A suggested fix can be incomplete: in one report it moved a query into a helper it did not write.
