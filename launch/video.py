@@ -330,12 +330,14 @@ def scenes(bench: dict, issues: list[str], final: Path) -> list[Scene]:
         return column(rows), 5.4
 
     def startup(t: Theme) -> tuple[list[Item], float]:
-        confirmed = "All confirmed." if own["confirmed"] == own["found"] else f"{own['confirmed']} confirmed."
+        both = [own, own["second_startup"]]
+        tokens, found, real = (sum(each[key] for each in both) for key in ("tokens", "found", "confirmed"))
+        confirmed = "All confirmed." if real == found else f"{real} confirmed."
         rows = [
-            (still(huge("ON OUR OWN STARTUP", t.fg)), 0.05, "slam"),
-            (still(text("app + website, one request", body(44), t.dim)), 0.6, "rise", 20),
-            (counter(own["tokens"] / 1e6, t.fg, 190, "{:.1f}M tokens"), 1.0, "pop", 30),
-            (still(huge(f"{own['found']} MISMATCHES", t.red)), 2.2, "slam", 16),
+            (still(huge("ON OUR 2 STARTUPS", t.fg)), 0.05, "slam"),
+            (still(text("app, website and agent rules", body(44), t.dim)), 0.6, "rise", 20),
+            (counter(tokens / 1e6, t.fg, 190, "{:.1f}M tokens"), 1.0, "pop", 30),
+            (still(huge(f"{found} MISMATCHES", t.red)), 2.2, "slam", 16),
             (still(huge(confirmed.upper(), t.green, 110)), 3.0, "slam", 6),
             (still(text("by a second AI", body(40), t.dim)), 3.3, "rise"),
         ]

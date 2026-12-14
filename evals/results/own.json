@@ -4,5 +4,11 @@
   "cost_usd": 0.29,
   "found": 5,
   "confirmed": 5,
-  "website_was_the_side_to_fix": 4
+  "website_was_the_side_to_fix": 4,
+  "second_startup": {
+    "what": "its code and agent rules in one request; tests, samples, data and history left out, names replaced",
+    "tokens": 1123385,
+    "found": 2,
+    "confirmed": 2
+  }
 }

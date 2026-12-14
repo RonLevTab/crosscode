@@ -146,8 +146,9 @@ different verdicts, so that line is not an independent check. `--claims` checks 
 ([`claims.md`](src/sayswho/claims.md)), and is not part of the measurements below.
 
 On our own product and its website (2.4 million tokens in one request, $0.29) it found five claims the code
-contradicts. A second AI confirmed all five, and agreed the website was the side to fix in four
-([counts](evals/results/own.json); the code is private).
+contradicts. A second AI confirmed all five, and agreed the website was the side to fix in four.
+On a second startup's code and agent rules (1.1 million tokens, with tests and data left out and names replaced) it
+found two more, also confirmed ([counts](evals/results/own.json); the code is private).
 
 ## On popular projects
 
