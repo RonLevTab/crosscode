@@ -179,6 +179,12 @@ its fingerprint committed before the run, and names are not published. The proto
 [`evals/bench.py`](evals/bench.py) also has each project read again in 128K pieces; that part was stopped after one
 project, so there is no comparison on these projects.
 
+## On other contest entries
+
+We also checked other entries in this contest, each one's README against its own code. It read 58 public repositories,
+and a second AI checked 84 of the mismatches it reported and found 63 real ([counts](evals/results/entries.json); no
+names). Five more were not read: three were too big to send and two fell past the spend limit.
+
 ## On itself
 
 Run on this repository, it found one real mismatch: `savant.py` imported `httpx2`, while the project's rules say

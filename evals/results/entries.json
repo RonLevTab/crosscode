@@ -1,11 +1,11 @@
 {
   "what": "other entries in this contest, each README checked against its own code; up to 4 findings an entry checked by a second AI; no names",
-  "entries": 34,
-  "with_findings": 22,
-  "reported": 44,
-  "checked": 42,
-  "real": 27,
-  "cost_usd": 0.86,
-  "skipped_too_big": 8,
-  "skipped_connection_failed": 1
+  "entries": 58,
+  "with_findings": 43,
+  "reported": 89,
+  "checked": 84,
+  "real": 63,
+  "cost_usd": 2.26,
+  "skipped_too_big": 3,
+  "not_run_spend_limit": 2
 }
