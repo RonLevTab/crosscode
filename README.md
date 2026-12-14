@@ -115,6 +115,8 @@ It noticed the conflicts by itself. The repository is small enough for the agent
 nothing about larger ones, and we do not claim SaysWho prevents this harm. Every diff and reply is in
 [`evals/results/harm`](evals/results/harm).
 
+Outputs saved in `evals/results` before 14 December call the tool by its first name, Referee.
+
 ## Limits
 
 - Reports are AI-generated. The quotes are verified; which side is wrong is the model's judgement. Read before acting.
