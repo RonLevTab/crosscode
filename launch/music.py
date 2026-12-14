@@ -1,6 +1,6 @@
-"""An original soundtrack for the demo video, synthesised here: a beat, and a hit where each thing lands.
+"""An original soundtrack for the demo video, synthesised here: a beat, a tune, and a hit where each thing lands.
 
-``uv run --with pillow python launch/music.py`` adds it to the rendered video. Nothing is sampled.
+``uv run --with pillow python launch/music.py`` adds it to the silent render from ``video.py``. Nothing is sampled.
 """
 
 from __future__ import annotations
@@ -16,6 +16,13 @@ import video
 RATE, BEAT = 44_100, 0.5  # 120 beats a minute
 BASS = (55.0, 43.65, 65.41, 49.0)  # one note a bar: A, F, C, G
 CHORD = (220.0, 261.63, 329.63, 440.0)
+TUNE = (  # the notes of each bar's chord, high enough to sing over the bass
+    (440.0, 523.25, 659.25, 880.0),
+    (349.23, 440.0, 523.25, 698.46),
+    (523.25, 659.25, 783.99, 1046.5),
+    (392.0, 493.88, 587.33, 783.99),
+)
+RIFF = (0, 2, 1, 3, 2, 1, 3, 2)  # which of them, one an eighth note
 
 
 def tone(seconds: float, pitch: float, decay: float, drop: float = 0.0, grit: float = 0.0) -> list[float]:
@@ -65,6 +72,7 @@ def compose() -> array:
     hat, clap = noise(0.05, 90, 0.9, 0.9), noise(0.14, 32, 0.45, 0.45)
     whoosh, swish = noise(0.3, 0, 0.02, 0.5, swell=True), noise(0.18, 0, 0.1, 0.35, swell=True)
     bass = {pitch: tone(0.24, pitch, 9, grit=0.45) for pitch in BASS}
+    pluck = {pitch: tone(0.22, pitch, 16, grit=0.3) for bar in TUNE for pitch in bar}
 
     drop, last = plan[2][0], plan[-1][0]  # the beat comes in on "says who?" and leaves for the closing card
     for beat in range(int((last - drop) / BEAT)):
@@ -75,6 +83,10 @@ def compose() -> array:
             add(track, at, clap, 0.3)
         add(track, at, bass[note], 0.2)
         add(track, at + BEAT / 2, bass[note], 0.26)
+        for half in (0, 1):
+            pitch = TUNE[beat // 4 % len(TUNE)][RIFF[(beat * 2 + half) % len(RIFF)]]
+            add(track, at + half * BEAT / 2, pluck[pitch], 0.13)
+            add(track, at + half * BEAT / 2 + 0.375, pluck[pitch], 0.045)  # its echo
 
     for number, (start, seconds, items) in enumerate(plan):
         for item in items:
@@ -95,8 +107,9 @@ def compose() -> array:
 
 
 def main() -> None:
-    silent = video.ROOT / "runs/video/sayswho-demo.mp4"
-    sound, out = silent.with_suffix(".wav"), silent.with_name("sayswho-demo-music.mp4")
+    silent = video.ROOT / "runs/video/sayswho-silent.mp4"
+    out = silent.with_name("sayswho-demo.mp4")
+    sound = out.with_suffix(".wav")
     track = compose()
     fade = int(1.5 * RATE)
     for i in range(fade):
@@ -107,7 +120,9 @@ def main() -> None:
         file.setframerate(RATE)
         file.writeframes(array("h", (int(29_000 * math.tanh(value)) for value in track)).tobytes())
     command = ["ffmpeg", "-y", "-v", "error", "-i", str(silent), "-i", str(sound), "-c:v", "copy"]
-    subprocess.run([*command, "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", str(out)], check=True)
+    command += ["-af", "pan=stereo|c0=c0|c1=c0", "-ar", "48000"]  # both sides at full level
+    command += ["-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", str(out)]
+    subprocess.run(command, check=True)
     print(out)
 
 

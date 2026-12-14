@@ -432,7 +432,7 @@ def main() -> None:
     args.add_argument("--bench", type=Path, default=RESULTS / "bench.json")
     args.add_argument("--issues", type=Path, default=ROOT / "launch/issues.json")
     args.add_argument("--final", type=Path, default=RESULTS / "final")
-    args.add_argument("--out", type=Path, default=ROOT / "runs/video/sayswho-demo.mp4")
+    args.add_argument("--out", type=Path, default=ROOT / "runs/video/sayswho-silent.mp4")
     args.add_argument("--stills", type=Path, help="write one full picture per scene here instead of a video")
     opts = args.parse_args()
     plan = scenes(load(opts.bench), load(opts.issues), opts.final)
