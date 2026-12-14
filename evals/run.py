@@ -20,6 +20,7 @@ import subprocess
 import tempfile
 import tomllib
 from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timedelta
 from itertools import product
 from pathlib import Path
 
@@ -128,10 +129,18 @@ def score(case: dict, findings: list[dict]) -> str:
     return "right" if any(f["verdict"] == case["expect"] for f in about) else "wrong side"
 
 
-def ask(saved: Path, root: Path, effort: str, **request) -> dict:
-    """The saved answer, or a new one."""
+def clock(text: str) -> datetime:
+    """The next time the clock reads ``HH:MM``."""
+    at = datetime.combine(datetime.now().date(), datetime.strptime(text, "%H:%M").time())
+    return at if at > datetime.now() else at + timedelta(days=1)
+
+
+def ask(saved: Path, root: Path, opts: argparse.Namespace, **request) -> dict:
+    """The saved answer, or a new one, if it is not yet time to stop."""
     if not saved.exists():
-        report = check(str(root), effort=effort, **request)
+        if opts.until and datetime.now() >= opts.until:
+            raise SystemExit(f"stopped at {opts.until:%H:%M}; run again to continue")
+        report = check(str(root), effort=opts.effort, **request)
         saved.write_text(json.dumps(report.to_dict(), indent=2), encoding="utf-8")
         print(f"{saved.stem}: {report.usage.seconds:.0f}s", flush=True)
     return json.loads(saved.read_text(encoding="utf-8"))
@@ -145,7 +154,7 @@ def reviews(root: Path, cases: list[dict], opts: argparse.Namespace) -> None:
             request["scope"] = "changed"
         elif arm == "imports":
             request["only"] = imported(root, case)
-        return ask(opts.out / f"{case['name']}-{arm}-{number}.json", root, opts.effort, **request)
+        return ask(opts.out / f"{case['name']}-{arm}-{number}.json", root, opts, **request)
 
     jobs = list(product(cases, opts.arms, range(1, opts.runs + 1)))
     with ThreadPoolExecutor(opts.jobs) as pool:
@@ -170,11 +179,10 @@ def audit(root: Path, cases: list[dict], opts: argparse.Namespace) -> None:
     print(f"{len(planted)} changes planted on main; the chunked arm makes {len(pieces)} requests\n")
     results: dict[str, list[tuple[list[dict], float]]] = {"whole": [], "chunked": []}
     for number in range(1, opts.runs + 1):
-        whole = ask(opts.out / f"audit-whole-{number}.json", root, opts.effort)
+        whole = ask(opts.out / f"audit-whole-{number}.json", root, opts)
         results["whole"].append((whole["findings"], whole["cost_usd"]))
         parts = [
-            ask(opts.out / f"audit-chunk{n}-{number}.json", root, opts.effort, only=piece)
-            for n, piece in enumerate(pieces, 1)
+            ask(opts.out / f"audit-chunk{n}-{number}.json", root, opts, only=piece) for n, piece in enumerate(pieces, 1)
         ]
         merged = {
             (f["rule"]["path"], f["rule"]["line"], f["code"]["path"], f["code"]["line"]): f
@@ -202,6 +210,7 @@ def main() -> None:
     args.add_argument("--runs", type=int, default=1)
     args.add_argument("--jobs", type=int, default=1, help="requests in flight at once")
     args.add_argument("--effort", default="high")
+    args.add_argument("--until", type=clock, help="start no request after this time (HH:MM)")
     args.add_argument("--arms", nargs="+", choices=ARMS, default=list(ARMS))
     args.add_argument("--audit", action="store_true")
     args.add_argument("--env-file", type=Path)
