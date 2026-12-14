@@ -9,7 +9,8 @@ Fixed before the first run:
 - Order: every project whole first, then every project in pieces, so a run cut short still covers all of them whole.
   The two ways are compared on the projects both finished. Requests over about 450K tokens go last.
 - Checking: up to 4 disagreements per project and way, picked with seed 0, go to a second AI that is not told which way
-  found them.
+  found them. It also says whether the side named (code or document) is the right one to fix, and what was wrong;
+  what was wrong is reported for the whole read, the one the tool uses.
 
 Steps: ``pick``, ``run``, ``review`` (writes what the checker reads), ``score``. Project names stay in ``runs/``.
 """
@@ -233,23 +234,27 @@ def review() -> None:
 
 
 def counts(numbers: list[int], way: str) -> dict[str, int]:
-    """What one way reported in these projects, how much of it was checked, and how much of that is real."""
-    total = {"reported": 0, "checked": 0, "real": 0}
+    """What one way reported in these projects, how much was checked, how much is real, and of that how much named
+    the right side to fix."""
+    total = {"reported": 0, "checked": 0, "real": 0, "side_right": 0}
     for number in numbers:
         everything, chosen, judged = found(number)[way], sample(number)[way], verdicts(number)
+        said = [judged[identity(everything[k])] for k in chosen]
+        real = [v for v in said if v["verdict"] == "REAL"]
         total["reported"] += len(everything)
-        total["checked"] += len(chosen)
-        total["real"] += sum(judged[identity(everything[k])]["verdict"] == "REAL" for k in chosen)
+        total["checked"] += len(said)
+        total["real"] += len(real)
+        total["side_right"] += sum(v.get("side") == "right" for v in real)
     return total
 
 
 def kinds(numbers: list[int]) -> dict[str, int]:
-    """What sort of thing was wrong, for the disagreements confirmed real: each counted once, whichever way found it."""
+    """What sort of thing was wrong, for what the whole read reported and the checker confirmed."""
     total: Counter[str] = Counter()
     for number in numbers:
-        everything, chosen, judged = found(number), sample(number), verdicts(number)
-        said = {k: judged[identity(everything[way][k])] for way in chosen for k in chosen[way]}
-        total.update(v["kind"] for v in said.values() if v["verdict"] == "REAL")
+        everything, chosen, judged = found(number)["whole"], sample(number)["whole"], verdicts(number)
+        said = [judged[identity(everything[k])] for k in chosen]
+        total.update(v["kind"] for v in said if v["verdict"] == "REAL")
     return dict(total.most_common())
 
 

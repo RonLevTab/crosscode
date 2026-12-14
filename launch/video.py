@@ -200,6 +200,10 @@ def scenes(bench: dict, issues: list[str], final: Path) -> list[tuple[list[Part]
         still(words(f"We ran it on {whole['projects']} popular open-source projects.", bold(52)), 0.1, 50),
         counter(whole["reported"], "disagreements between their rules and their code", 0.9, INK),
         counter(whole["real"], f"real, out of {whole['checked']} that a second AI checked", 2.9),
+        still(
+            words(f"It named the right side to fix in {whole['side_right']} of those {whole['real']}.", font(34), DIM),
+            4.9,
+        ),
     ]
     kinds = sorted(bench["kinds"].items(), key=lambda item: -item[1])
     wrong = [

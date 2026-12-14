@@ -80,7 +80,8 @@ def benchmark(bench: dict) -> tuple[str, list[list[list[str]]]]:
     whole, compared = bench["whole"], bench["compared"]
     note = (
         f"Read whole, {whole['projects']} popular open-source projects gave {whole['reported']} disagreements between "
-        f"their rules and their code. A second AI checked {whole['checked']} of them and found {whole['real']} real."
+        f"their rules and their code. A second AI checked {whole['checked']} of them and found {whole['real']} real; "
+        f"for {whole['side_right']} of those, SaysWho also named the right side to fix."
     )
     tables = [[["What was wrong", "Confirmed"], *[[KINDS[kind], str(n)] for kind, n in bench["kinds"].items()]]]
     if compared["projects"] >= 10:  # fewer is too few to compare
