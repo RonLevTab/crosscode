@@ -240,7 +240,8 @@ def counted(rows: list[tuple[int, str, str, str]]) -> Visual:
         y = MIDDLE - (len(rows) * 250 + (len(rows) - 1) * 34) // 2
         for number, (total, after, caption, colour) in enumerate(rows):
             at = 0.5 + 1.6 * number
-            figure = f"{round(total * ease((t - at) / 1.2))}{after}"
+            # a fraction is shown whole: half counted, it would read as a wrong result
+            figure = f"{total}{after}" if after else f"{round(total * ease((t - at) / 1.2))}"
             card = panel(AREA, 250)
             card.alpha_composite(text(figure, BOLD, 100, colour), (40, 52))
             label = text(caption, PLAIN, 42, FG, 540)
@@ -417,7 +418,7 @@ def scenes() -> list[Scene]:
                 ]
             ),
             f"Contest products: {entries['checked']} findings checked, README against code.",
-            counts=(0.5, 2.1, 3.7),
+            counts=(0.5,),
         ),
         Scene(
             6.0,
