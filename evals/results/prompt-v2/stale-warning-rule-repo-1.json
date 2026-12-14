@@ -1,0 +1,33 @@
+{
+  "findings": [
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "- Raise deprecations as the standard library's `DeprecationWarning`. pytest defines no warning classes of its own for them.",
+        "line": 14,
+        "commit": "e9ea37bc",
+        "date": "2026-12-14"
+      },
+      "code": {
+        "path": "src/_pytest/stepwise.py",
+        "text": "        config.issue_config_time_warning(\n            PytestRemovedIn10Warning(\"--stepwise-skip will stop implying --stepwise\"), stacklevel=2\n        )",
+        "line": 59,
+        "commit": "08c16dc9",
+        "date": "2026-12-14"
+      },
+      "verdict": "doc_is_stale",
+      "reason": "The change raises `PytestRemovedIn10Warning`, but pytest already defines and uses its own deprecation warning classes (for example in `_pytest/warning_types.py`), so the rule's statement that it defines none no longer describes the codebase.",
+      "fix": "- Raise deprecations with pytest's own warning classes from `_pytest.warning_types` (such as `PytestRemovedIn10Warning`), which subclass `DeprecationWarning`."
+    }
+  ],
+  "unverified": 0,
+  "rules_changed": [],
+  "usage": {
+    "prompt": 344690,
+    "cached": 343936,
+    "output": 2964,
+    "seconds": 37.8
+  },
+  "cost_usd": 0.005,
+  "passed": false
+}

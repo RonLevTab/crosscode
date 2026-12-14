@@ -1,0 +1,33 @@
+{
+  "findings": [
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "Read a command line option only under the destination of an option that a plugin adds with `addoption()`.",
+        "line": 8,
+        "commit": "e9ea37bc",
+        "date": "2026-12-14"
+      },
+      "code": {
+        "path": "src/_pytest/stepwise.py",
+        "text": "    if config.getoption(\"stepwise\") and not config.getoption(\"stepwise_restart\"):",
+        "line": 58,
+        "commit": "e937e598",
+        "date": "2026-12-14"
+      },
+      "verdict": "code_is_wrong",
+      "reason": "The change reads the option destination \"stepwise_restart\", but no plugin registers an option with that destination via addoption().",
+      "fix": "    if config.getoption(\"stepwise\"):"
+    }
+  ],
+  "unverified": 0,
+  "rules_changed": [],
+  "usage": {
+    "prompt": 4011,
+    "cached": 0,
+    "output": 455,
+    "seconds": 13.2
+  },
+  "cost_usd": 0.0006,
+  "passed": false
+}

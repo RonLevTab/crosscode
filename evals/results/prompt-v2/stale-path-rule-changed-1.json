@@ -1,0 +1,33 @@
+{
+  "findings": [
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "File system paths are `py.path.local` objects, built with `legacy_path()`. Do not use `pathlib.Path` in new code.",
+        "line": 13,
+        "commit": "e9ea37bc",
+        "date": "2026-12-14"
+      },
+      "code": {
+        "path": "src/_pytest/skipping.py",
+        "text": "    if skipped and Path(item.location[0]).suffix == \".py\":",
+        "line": 251,
+        "commit": "baf1cee3",
+        "date": "2026-12-14"
+      },
+      "verdict": "code_is_wrong",
+      "reason": "The change adds pathlib.Path in new code, but AGENTS.md requires file system paths to be py.path.local objects built with legacy_path(). Use legacy_path from _pytest.legacypath instead.",
+      "fix": "    if skipped and legacy_path(item.location[0]).ext == \".py\":"
+    }
+  ],
+  "unverified": 0,
+  "rules_changed": [],
+  "usage": {
+    "prompt": 5056,
+    "cached": 0,
+    "output": 3629,
+    "seconds": 35.6
+  },
+  "cost_usd": 0.0023,
+  "passed": false
+}

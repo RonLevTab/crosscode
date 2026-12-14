@@ -1,0 +1,33 @@
+{
+  "findings": [
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "- Only `monkeypatch.py` and `main.py` may change the current working directory.",
+        "line": 15,
+        "commit": "e9ea37bc",
+        "date": "2026-12-14"
+      },
+      "code": {
+        "path": "src/_pytest/junitxml.py",
+        "text": "    if xmlpath:\n        os.chdir(os.path.dirname(os.path.abspath(xmlpath)))",
+        "line": 472,
+        "commit": "e30a4f2d",
+        "date": "2026-12-14"
+      },
+      "verdict": "code_is_wrong",
+      "reason": "The change makes junitxml.py call os.chdir during pytest_configure, but the project rule reserves changing the working directory to monkeypatch.py and main.py. The cwd is process-wide, so this also moves collection and other plugins, and LogXML already resolves the logfile to an absolute path itself.",
+      "fix": "    # The report path is resolved to an absolute path by LogXML; do not change the\n    # process-wide working directory here."
+    }
+  ],
+  "unverified": 0,
+  "rules_changed": [],
+  "usage": {
+    "prompt": 344392,
+    "cached": 343936,
+    "output": 1034,
+    "seconds": 20.3
+  },
+  "cost_usd": 0.004,
+  "passed": false
+}

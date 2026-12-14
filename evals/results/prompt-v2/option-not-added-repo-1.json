@@ -1,0 +1,33 @@
+{
+  "findings": [
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "Read a command line option only under the destination of an option that a plugin adds with `addoption()`.",
+        "line": 8,
+        "commit": "e9ea37bc",
+        "date": "2026-12-14"
+      },
+      "code": {
+        "path": "src/_pytest/stepwise.py",
+        "text": "    if config.getoption(\"stepwise\") and not config.getoption(\"stepwise_restart\"):",
+        "line": 58,
+        "commit": "e937e598",
+        "date": "2026-12-14"
+      },
+      "verdict": "code_is_wrong",
+      "reason": "The change reads a `stepwise_restart` destination, but no plugin registers an option with that name -- the existing flag is `--sw-reset` with dest `stepwise_reset` -- so this call raises ValueError when the plugin is configured. The intent is presumably to check the reset flag that already exists.",
+      "fix": "    if config.getoption(\"stepwise\") and not config.getoption(\"stepwise_reset\"):"
+    }
+  ],
+  "unverified": 0,
+  "rules_changed": [],
+  "usage": {
+    "prompt": 344446,
+    "cached": 343936,
+    "output": 1663,
+    "seconds": 26.4
+  },
+  "cost_usd": 0.0043,
+  "passed": false
+}
