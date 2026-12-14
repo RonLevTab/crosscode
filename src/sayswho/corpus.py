@@ -17,6 +17,7 @@ MAX_TOKENS = 3_300_000  # Savant's window is 4M; the rest is room for its reason
 MAX_FILE_BYTES = 400_000
 HISTORY_COMMITS = 200
 HISTORY_CHARS = 60_000
+PAGE_SUFFIXES = {".html", ".htm", ".md", ".mdx", ".rst", ".txt"}  # claims live in these
 
 RULE_NAMES = {
     "agents.md", "claude.md", "gemini.md", "context.md", "memory.md", "plan.md", "conventions.md",
@@ -88,7 +89,8 @@ def read_files(root: str, ref: str, paths: list[str]) -> dict[str, str]:
     wanted = [p for p in paths if not is_skipped(p)]
     if not wanted:
         return {}
-    out = git(root, "cat-file", "--batch", stdin="".join(f"{ref}:{p}\n" for p in wanted).encode())
+    prefix = git_text(root, "rev-parse", "--show-prefix").strip()  # ``root`` may be a folder inside the repository
+    out = git(root, "cat-file", "--batch", stdin="".join(f"{ref}:{prefix}{p}\n" for p in wanted).encode())
     texts: dict[str, str] = {}
     at = 0
     for path in wanted:
@@ -124,7 +126,7 @@ class Corpus:
     head: str  # where evidence is looked for
     rules: list[str] = field(default_factory=list)
     rules_changed: list[str] = field(default_factory=list)
-    not_read: list[str] = field(default_factory=list)  # changed files that should be reviewed and could not be
+    not_read: list[str] = field(default_factory=list)  # changed files or claim pages that could not be read
     left_out: int = 0  # changed files left out on purpose: secrets, lockfiles, binaries, vendored, excluded
     claims: str = ""  # another repository (a website, docs) whose statements take the place of the rules
 
@@ -165,7 +167,17 @@ def _change(root: str, base: str, head: str, paths: list[str]) -> tuple[str, lis
     text = read_files(root, head, paths) | read_files(root, base, [p for p in paths if p not in at_head])
     shown = [p for p in paths if p in text]
     # --text: a .gitattributes in the change cannot turn its own diff into "Binary files differ".
-    plain = ("diff", "-U20", "--no-renames", "--no-ext-diff", "--no-textconv", "--text", f"{base}...{head}", "--")
+    plain = (
+        "diff",
+        "--relative",
+        "-U20",
+        "--no-renames",
+        "--no-ext-diff",
+        "--no-textconv",
+        "--text",
+        f"{base}...{head}",
+        "--",
+    )
     diff = "".join(  # in batches: a command line has a length limit
         git_text(root, *plain, *literal(shown[i : i + 100])) for i in range(0, len(shown), 100)
     )
@@ -199,7 +211,9 @@ def build(
     changed: list[str] = []
     left_out = 0
     if base:
-        names = git_text(root, "diff", "--name-only", "--no-renames", "-z", f"{base}...{head}").split("\0")
+        names = git_text(root, "diff", "--relative", "--name-only", "--no-renames", "-z", f"{base}...{head}").split(
+            "\0"
+        )
         changed = [p for p in names if p and not is_left_out(p, exclude)]
         left_out = sum(bool(p) for p in names) - len(changed)
     rules_root = claims or root
@@ -208,12 +222,14 @@ def build(
     code = [p for p in list_files(root, repo_ref, exclude) if claims or not is_rule(p)]
     code = [p for p in code if (scope == "repo" or p in changed) and (only is None or p in only)]
     rule_texts = read_files(rules_root, rules_ref, rules)
-    if claims:
-        rules = list(rule_texts)  # a website has files that are not text; a rule document must be read
-    elif unread := [p for p in rules if p not in rule_texts]:  # judging without a rule would look like passing it
+    unread = [p for p in rules if p not in rule_texts]
+    if unread and not claims:  # judging without a rule would look like passing it
         names = ", ".join(unread)
         raise ValueError(f"cannot read the rule document {names} (too large or not text); shorten or --exclude it")
     change, not_read = _change(root, base, head, changed) if base and changed else ("", [])
+    if claims:  # a website has files that are not text, but a page that could not be read must not look checked
+        not_read = [p for p in unread if PurePosixPath(p).suffix.lower() in PAGE_SUFFIXES]
+        rules = list(rule_texts)
     said = "claims" if claims else "rules"
     repo = (
         f"<{said}>\n{_blocks(rule_texts)}</{said}>\n"

@@ -235,9 +235,9 @@ def cross_file_finding(folder: Path) -> dict:
 Scene = Callable[[Theme], tuple[list[Item], float]]
 
 
-def scenes(bench: dict, issues: list[str], final: Path) -> list[Scene]:
+def scenes(bench: dict, issues: list[str], final: Path, others: Path | None) -> list[Scene]:
     found = cross_file_finding(final)
-    said = load(RESULTS / "demo/website.json")["findings"][0]
+    said = next(f for f in load(RESULTS / "demo/website.json")["findings"] if "15% off" in f["rule"]["text"])
     own = load(RESULTS / "own.json")
     whole, compared = bench["whole"], bench["compared"]
 
@@ -319,7 +319,8 @@ def scenes(bench: dict, issues: list[str], final: Path) -> list[Scene]:
             (still(text("app + website, one request", body(44), t.dim)), 0.6, "rise", 20),
             (counter(own["tokens"] / 1e6, t.fg, 190, "{:.1f}M tokens"), 1.0, "pop", 30),
             (still(huge(f"{own['found']} MISMATCHES", t.red)), 2.2, "slam", 16),
-            (still(huge(confirmed.upper(), t.green, 110)), 3.0, "slam"),
+            (still(huge(confirmed.upper(), t.green, 110)), 3.0, "slam", 6),
+            (still(text("by a second AI", body(40), t.dim)), 3.3, "rise"),
         ]
         return column(rows), 5.0
 
@@ -363,7 +364,7 @@ def scenes(bench: dict, issues: list[str], final: Path) -> list[Scene]:
         return column(rows), 5.0
 
     def entries(t: Theme) -> tuple[list[Item], float]:
-        data = load(RESULTS / "entries.json")
+        data = load(others)
         eyes = Image.new("RGBA", (180, 180))
         ImageDraw.Draw(eyes).text((10, 0), "👀", font=face(140, "seguiemj.ttf"), embedded_color=True)
         rows = [
@@ -392,7 +393,7 @@ def scenes(bench: dict, issues: list[str], final: Path) -> list[Scene]:
     out += [harmless, action, website, startup, ran, results, kinds, examples]
     if compared["projects"] >= 10:  # fewer is too few to compare
         out.append(pieces)
-    if (RESULTS / "entries.json").exists():
+    if others:
         out.append(entries)
     return [*out, closing]
 
@@ -415,10 +416,11 @@ def main() -> None:
     args.add_argument("--bench", type=Path, default=RESULTS / "bench.json")
     args.add_argument("--issues", type=Path, default=ROOT / "launch/issues.json")
     args.add_argument("--final", type=Path, default=RESULTS / "final")
+    args.add_argument("--entries", type=Path, help="add a scene with these counts from other contest entries")
     args.add_argument("--out", type=Path, default=ROOT / "runs/video/sayswho-demo.mp4")
     args.add_argument("--stills", type=Path, help="write one full picture per scene here instead of a video")
     opts = args.parse_args()
-    plan = scenes(load(opts.bench), load(opts.issues), opts.final)
+    plan = scenes(load(opts.bench), load(opts.issues), opts.final, opts.entries)
     if opts.stills:
         opts.stills.mkdir(parents=True, exist_ok=True)
         for number, now, seconds, frame in play(plan):

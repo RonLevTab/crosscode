@@ -29,6 +29,7 @@ from pathlib import Path
 
 from sayswho import check
 from sayswho.corpus import is_rule, is_skipped, list_files, read_files
+from sayswho.github import gh
 from sayswho.savant import SavantError, load_env
 
 OUT = Path("runs/bench")
@@ -48,11 +49,11 @@ KINDS = {
 
 def api(path: str) -> dict | None:
     for _ in range(4):
-        out = subprocess.run(["gh", "api", path], capture_output=True)
-        if out.returncode == 0:
-            return json.loads(out.stdout)
-        if b"rate limit" not in out.stderr.lower():
-            return None
+        try:
+            return json.loads(gh(path))
+        except subprocess.CalledProcessError as error:
+            if b"rate limit" not in error.stderr.lower():
+                return None
         time.sleep(65)
     return None
 
@@ -265,9 +266,14 @@ def kinds(numbers: list[int]) -> dict[str, int]:
     return dict(total.most_common())
 
 
+def all_judged(number: int) -> bool:
+    everything, judged = found(number), verdicts(number)
+    return all(identity(everything[way][k]) in judged for way, keys in sample(number).items() for k in keys)
+
+
 def score() -> None:
     read = finished()
-    both = [number for number in read if compared(number)]
+    both = [number for number in read if compared(number) and all_judged(number)]  # compare only what was checked
     result = {
         "whole": {"projects": len(read), **counts(read, "whole")},
         "kinds": kinds(read),
@@ -287,6 +293,8 @@ def main() -> None:
     args.add_argument("--env-file", type=Path)
     args.add_argument("--out", type=Path, default=OUT, help="where the list and answers live")
     opts = args.parse_args()
+    if opts.step == "run" and not opts.work:
+        args.error("run needs --work, a folder to clone into")
     globals()["OUT"] = opts.out
     OUT.mkdir(parents=True, exist_ok=True)
     if opts.env_file:

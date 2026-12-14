@@ -22,7 +22,13 @@ def parser() -> argparse.ArgumentParser:
     run.add_argument("--head", default="HEAD")
     run.add_argument("--scope", choices=["repo", "changed"], default="repo", help="changed: the evaluation baseline")
     run.add_argument("--effort", choices=["low", "high", "max"], default="high")
-    run.add_argument("--exclude", action="append", default=[], metavar="PATTERN", help="leave out a folder or glob")
+    run.add_argument(
+        "--exclude",
+        action="append",
+        default=[],
+        metavar="PATTERN",
+        help="leave out a folder or glob (from both repositories with --claims)",
+    )
     run.add_argument("--claims", metavar="REPO", help="check what another repository (a website, docs) says about it")
     run.add_argument("--dry-run", action="store_true", help="show what would be sent, and send nothing")
     run.add_argument("--json", type=Path, help="also write the report as JSON")

@@ -213,12 +213,31 @@ def test_env_file_gives_only_subq_settings(tmp_path, monkeypatch):
     assert os.environ["SUBQ_API_KEY"] == "k" and "OTHER" not in os.environ
 
 
-def test_claims_of_another_repository_are_checked_against_the_code(repo, tmp_path_factory):
+def new_site(tmp_path_factory, files):
     site = tmp_path_factory.mktemp("site")
     git(site, "init", "-b", "main")
     git(site, "config", "user.email", "test@example.invalid")
     git(site, "config", "user.name", "Test")
-    commit(site, "page", {"index.html": "<p>Totals are shown in cents, never euros.</p>\n", "logo.png": "x"})
+    commit(site, "page", files)
+    return site
+
+
+def test_claims_can_be_one_folder_of_a_repository(repo, tmp_path_factory):
+    mono = new_site(tmp_path_factory, {"README.md": "The wrong file.\n", "docs/README.md": "The page to check.\n"})
+    sent = build(str(repo), claims=str(mono / "docs")).repo
+    assert "The page to check." in sent and "The wrong file." not in sent
+
+
+def test_a_claim_page_that_cannot_be_read_does_not_pass(repo, tmp_path_factory):
+    site = new_site(tmp_path_factory, {"index.html": "<p>word</p>\n" * 40_000, "about.html": "<p>About us.</p>\n"})
+    report = check(str(repo), claims=str(site), client=answer())
+    assert report.not_read == ["index.html"] and not report.passed
+    assert "Not reviewed: `index.html`" in markdown(report)
+
+
+def test_claims_of_another_repository_are_checked_against_the_code(repo, tmp_path_factory):
+    files = {"index.html": "<p>Totals are shown in cents, never euros.</p>\n", "logo.png": "x"}
+    site = new_site(tmp_path_factory, files)
     said = BROKEN_CENTS | {"rule_file": "index.html", "rule_quote": "Totals are shown in cents, never euros."}
     client = answer(said | {"verdict": "doc_is_stale"})
     report = check(str(repo), claims=str(site), client=client)

@@ -75,7 +75,8 @@ uvx --from git+https://github.com/RonLevTab/sayswho sayswho check               
 uvx --from git+https://github.com/RonLevTab/sayswho sayswho check --base main    # just your change
 ```
 
-It exits 0 when rules and code agree, 1 when they don't, 2 when it could not check.
+It exits 0 when rules and code agree, 1 when they don't, 2 when it could not check. Anything but `--dry-run` needs a
+SubQ key: set `SUBQ_API_KEY`, or add `--env-file .env`.
 
 ## Your website and docs, too
 
@@ -172,7 +173,8 @@ It noticed the conflicts by itself. The repository is small enough for the agent
 nothing about larger ones, and we do not claim SaysWho prevents this harm. Every diff and reply is in
 [`evals/results/harm`](evals/results/harm).
 
-Outputs saved in `evals/results` before 14 December call the tool by its first name, Referee.
+Outputs saved in `evals/results` before the rename call the tool by its first name, Referee. So does the first line of
+[`prompt.md`](src/sayswho/prompt.md): the numbers above were measured with that wording, so it has not been edited.
 
 ## Limits
 
