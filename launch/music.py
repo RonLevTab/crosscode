@@ -1,4 +1,4 @@
-"""An original soundtrack for the demo video, synthesised here: a beat, a tune, and a hit where each thing lands.
+"""An original soundtrack for the demo video, synthesised here: warm chords, a slow tune, a chime where a box lands.
 
 ``uv run --with pillow python launch/music.py`` adds it to the silent render from ``video.py``. Nothing is sampled.
 """
@@ -13,37 +13,34 @@ from array import array
 
 import video
 
-RATE, BEAT = 44_100, 0.5  # 120 beats a minute
-BASS = (55.0, 43.65, 65.41, 49.0)  # one note a bar: A, F, C, G
-CHORD = (220.0, 261.63, 329.63, 440.0)
-TUNE = (  # the notes of each bar's chord, high enough to sing over the bass
-    (440.0, 523.25, 659.25, 880.0),
-    (349.23, 440.0, 523.25, 698.46),
-    (523.25, 659.25, 783.99, 1046.5),
-    (392.0, 493.88, 587.33, 783.99),
+RATE, BEAT = 44_100, 0.625  # 96 beats a minute
+BARS = (  # root, then the chord above it: A minor, F, C, G
+    (55.0, (220.0, 261.63, 329.63)),
+    (43.65, (174.61, 220.0, 261.63)),
+    (65.41, (196.0, 261.63, 329.63)),
+    (49.0, (196.0, 246.94, 293.66)),
 )
-RIFF = (0, 2, 1, 3, 2, 1, 3, 2)  # which of them, one an eighth note
+RIFF = (0, 1, 2, 1)  # which note of the chord, one a beat, an octave up
 
 
-def tone(seconds: float, pitch: float, decay: float, drop: float = 0.0, grit: float = 0.0) -> list[float]:
-    """A sine that fades. ``drop`` starts it higher and lets it fall; ``grit`` adds the octave above."""
+def tone(seconds: float, pitch: float, decay: float, drop: float = 0.0, soft: float = 0.01) -> list[float]:
+    """A sine that fades. ``drop`` starts it higher and lets it fall; ``soft`` is how long it takes to arrive."""
     out, phase = [], 0.0
     for i in range(int(seconds * RATE)):
         t = i / RATE
         phase += 2 * math.pi * pitch * (1 + drop * math.exp(-30 * t)) / RATE
-        attack = min(1.0, t * 400)
-        out.append((math.sin(phase) + grit * math.sin(2 * phase)) * math.exp(-decay * t) * attack)
+        fade = min(1.0, t / soft) * min(1.0, (seconds - t) / 0.05)
+        out.append(math.sin(phase) * math.exp(-decay * t) * fade)
     return out
 
 
-def noise(seconds: float, decay: float, low: float, high: float, swell: bool = False) -> list[float]:
-    """Filtered noise, its brightness sweeping from ``low`` to ``high``; ``swell`` rises and falls."""
+def swish(seconds: float) -> list[float]:
+    """Soft noise that rises and falls, for a change of screen."""
     rng, out, held = random.Random(7), [], 0.0
     count = int(seconds * RATE)
     for i in range(count):
-        t = i / RATE
-        held += (low + (high - low) * i / count) * (rng.uniform(-1, 1) - held)
-        out.append(held * (math.sin(math.pi * i / count) if swell else math.exp(-decay * t)))
+        held += (0.03 + 0.25 * i / count) * (rng.uniform(-1, 1) - held)
+        out.append(held * math.sin(math.pi * i / count))
     return out
 
 
@@ -53,56 +50,48 @@ def add(track: array, at: float, sound: list[float], gain: float) -> None:
         track[start + i] += value * gain
 
 
-def timeline() -> tuple[list[tuple[float, float, list]], float]:
-    """When each scene starts, how long it lasts and what moves in it, as the video draws them."""
-    bench, issues = video.load(video.RESULTS / "bench.json"), video.load(video.ROOT / "launch/issues.json")
-    out, start = [], 0.0
-    for scene in video.scenes(bench, issues, video.RESULTS / "final"):
-        items, seconds = scene(video.DARK)
-        seconds = round(seconds * video.FPS) / video.FPS
-        out.append((start, seconds, items))
-        start += seconds
-    return out, start
-
-
 def compose() -> array:
-    plan, total = timeline()
+    plan = video.scenes()
+    lengths = [round(scene.seconds * video.FPS) / video.FPS for scene in plan]
+    total = sum(lengths)
     track = array("f", bytes(4 * int(total * RATE)))
-    kick, boom = tone(0.25, 50, 16, drop=2.5), tone(0.6, 41, 6, drop=3.0, grit=0.3)
-    hat, clap = noise(0.05, 90, 0.9, 0.9), noise(0.14, 32, 0.45, 0.45)
-    whoosh, swish = noise(0.3, 0, 0.02, 0.5, swell=True), noise(0.18, 0, 0.1, 0.35, swell=True)
-    bass = {pitch: tone(0.24, pitch, 9, grit=0.45) for pitch in BASS}
-    pluck = {pitch: tone(0.22, pitch, 16, grit=0.3) for bar in TUNE for pitch in bar}
+    kick, tick = tone(0.3, 52, 14, drop=2.0), tone(0.05, 2600, 80)
+    change = swish(0.45)
+    pads = {pitch: tone(4 * BEAT + 0.4, pitch, 0.35, soft=0.6) for _, chord in BARS for pitch in chord}
+    lows = {root: tone(2 * BEAT, root * 2, 1.6, soft=0.03) for root, _ in BARS}
+    plucks = {pitch: tone(0.5, pitch * 2, 7) for _, chord in BARS for pitch in chord}
 
-    drop, last = plan[2][0], plan[-1][0]  # the beat comes in on "says who?" and leaves for the closing card
-    for beat in range(int((last - drop) / BEAT)):
-        at, note = drop + beat * BEAT, BASS[beat // 4 % len(BASS)]
-        add(track, at, kick, 0.55)
-        add(track, at + BEAT / 2, hat, 0.16)
-        if beat % 2:
-            add(track, at, clap, 0.3)
-        add(track, at, bass[note], 0.2)
-        add(track, at + BEAT / 2, bass[note], 0.26)
-        for half in (0, 1):
-            pitch = TUNE[beat // 4 % len(TUNE)][RIFF[(beat * 2 + half) % len(RIFF)]]
-            add(track, at + half * BEAT / 2, pluck[pitch], 0.13)
-            add(track, at + half * BEAT / 2 + 0.375, pluck[pitch], 0.045)  # its echo
+    closing = total - lengths[-1]
+    for beat in range(int(closing / BEAT)):
+        at = beat * BEAT
+        root, chord = BARS[beat // 4 % len(BARS)]
+        if beat % 4 == 0:
+            for pitch in chord:
+                add(track, at, pads[pitch], 0.09)
+        if beat % 2 == 0:
+            add(track, at, lows[root], 0.16)
+        if at >= lengths[0]:  # the pulse starts with the story
+            if beat % 2 == 0:
+                add(track, at, kick, 0.34)
+            add(track, at + BEAT / 2, tick, 0.035)
+            add(track, at, plucks[chord[RIFF[beat % len(RIFF)]]], 0.11)
+            add(track, at + 0.75 * BEAT, plucks[chord[RIFF[beat % len(RIFF)]]], 0.035)  # its echo
 
-    for number, (start, seconds, items) in enumerate(plan):
-        for item in items:
-            at = start + item.at
-            if item.move == "slam":
-                add(track, at + 0.18, boom, 0.6)
-            elif item.move == "pop":  # a number counting up: ticks that climb
-                for tick in range(14):
-                    add(track, at + tick * 0.07, tone(0.04, 500 + 55 * tick, 60), 0.1)
-            else:
-                add(track, at, swish, 0.22)
-        if number < len(plan) - 1:
-            add(track, start + seconds - video.WIPE_S - 0.1, whoosh, 0.45)
+    start = 0.0
+    for scene, seconds in zip(plan, lengths, strict=True):
+        if start:
+            add(track, start - 0.22, change, 0.28)
+        for mark in scene.marks:
+            add(track, start + mark.at, tone(0.6, 1046.5, 7), 0.16)
+            add(track, start + mark.at + 0.07, tone(0.6, 1567.98, 7), 0.1)
+        for line in scene.lines:
+            if line.count is not None:  # a number counting up: ticks that climb
+                for step in range(12):
+                    add(track, start + line.at + step * 0.095, tone(0.05, 600 + 60 * step, 60), 0.09)
+        start += seconds
 
-    for pitch in CHORD:
-        add(track, last + 0.2, tone(total - last, pitch, 0.7, grit=0.2), 0.11)
+    for pitch in (110.0, 220.0, 261.63, 329.63, 440.0):
+        add(track, closing, tone(total - closing, pitch, 0.45, soft=0.08), 0.1)
     return track
 
 
@@ -114,11 +103,12 @@ def main() -> None:
     fade = int(1.5 * RATE)
     for i in range(fade):
         track[-1 - i] *= i / fade
+    loudest = max(abs(value) for value in track)
     with wave.open(str(sound), "wb") as file:
         file.setnchannels(1)
         file.setsampwidth(2)
         file.setframerate(RATE)
-        file.writeframes(array("h", (int(29_000 * math.tanh(value)) for value in track)).tobytes())
+        file.writeframes(array("h", (int(26_000 * value / loudest) for value in track)).tobytes())
     command = ["ffmpeg", "-y", "-v", "error", "-i", str(silent), "-i", str(sound), "-c:v", "copy"]
     command += ["-af", "pan=stereo|c0=c0|c1=c0", "-ar", "48000"]  # both sides at full level
     command += ["-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", str(out)]

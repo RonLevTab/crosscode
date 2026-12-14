@@ -107,7 +107,7 @@ jobs:
 
 What it looks like, on a small invented shop:
 
-![SaysWho's review: the rule, the line of code that breaks it, and a suggested fix](docs/img/review-failed.png)
+![SaysWho's review: the rule, and the line of code that breaks it](docs/img/review-failed.png)
 
 ![The suggestion on the pull request, with GitHub's Apply button](docs/img/suggested-fix.png)
 
