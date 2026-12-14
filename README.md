@@ -98,7 +98,9 @@ git  →  corpus  →  Savant  →  verify quotes in git  →  review / terminal
 <!-- results:end -->
 
 The cases are in [`evals/pytest/cases.toml`](evals/pytest/cases.toml). In the two stale-rule cases the document was
-already out of date before the change, so any code that shows it counts as right.
+already out of date before the change, so any code that shows it counts as right. When all the changes are planted at
+once, some sit on neighbouring lines: a quote that holds both a violation and its harmless neighbour counts for the
+violation. (The first scoring counted two such quotes as false alarms.)
 
 ## What a coding agent does about it
 

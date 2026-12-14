@@ -19,6 +19,7 @@ import shutil
 import subprocess
 import tempfile
 import tomllib
+from collections.abc import Sequence
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta
 from itertools import product
@@ -118,7 +119,7 @@ def chunks(root: Path) -> list[set[str]]:
     return pieces
 
 
-def score(case: dict, findings: list[dict]) -> str:
+def score(case: dict, findings: list[dict], cases: Sequence[dict] = ()) -> str:
     stale = case["expect"] == "doc_is_stale"  # the doc is wrong wherever the code quote comes from
     about = [
         f
@@ -128,6 +129,10 @@ def score(case: dict, findings: list[dict]) -> str:
         and case.get("mark", "") in f["code"]["text"]
     ]
     if case["expect"] == "none":
+        # On main two changes sit on neighbouring lines, so one quote can hold both: it is about the one that breaks
+        # the rule, not about this compliant line.
+        broken = [c["mark"] for c in cases if c["expect"] != "none" and c["rule"] == case["rule"] and "mark" in c]
+        about = [f for f in about if not any(mark in f["code"]["text"] for mark in broken)]
         return "false alarm" if about else "ok"
     if not about:
         return "missed"
@@ -177,7 +182,7 @@ def reviews(root: Path, cases: list[dict], opts: argparse.Namespace) -> None:
 
     table: dict[tuple, list[str]] = {}
     for (case, arm, _), report in zip(jobs, reports, strict=True):
-        table.setdefault((case["name"], arm), []).append(score(case, report["findings"]))
+        table.setdefault((case["name"], arm), []).append(score(case, report["findings"], cases))
     print(f"\n{'case':28}" + "".join(f"{arm:30}" for arm in opts.arms))
     for case in cases:
         print(f"{case['name']:28}" + "".join(f"{', '.join(table[case['name'], arm]):30}" for arm in opts.arms))
@@ -203,10 +208,10 @@ def audit(root: Path, cases: list[dict], opts: argparse.Namespace) -> None:
 
     print(f"{'planted':28}{'whole':30}chunked")
     for case in planted:
-        cells = [", ".join(score(case, found) for found, _ in results[arm]) for arm in ("whole", "chunked")]
+        cells = [", ".join(score(case, found, planted) for found, _ in results[arm]) for arm in ("whole", "chunked")]
         print(f"{case['name']:28}{cells[0]:30}{cells[1]}")
     for arm, runs in results.items():
-        good = sum(score(case, found) in ("right", "ok") for found, _ in runs for case in planted)
+        good = sum(score(case, found, planted) in ("right", "ok") for found, _ in runs for case in planted)
         findings = ", ".join(str(len(found)) for found, _ in runs)
         print(
             f"{arm}: {good}/{len(planted) * len(runs)} correct, findings per run: {findings}, "

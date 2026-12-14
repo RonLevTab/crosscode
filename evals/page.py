@@ -27,7 +27,7 @@ def load(path: Path) -> dict:
 
 def right(cases: list[dict], findings: list[list[dict]]) -> str:
     """Right answers out of all asked, or nothing when this was not run."""
-    outcomes = [score(case, found) for case, found in zip(cases, findings, strict=True)]
+    outcomes = [score(case, found, cases) for case, found in zip(cases, findings, strict=True)]
     return f"{sum(o in ('right', 'ok') for o in outcomes)}/{len(outcomes)}" if outcomes else ""
 
 
