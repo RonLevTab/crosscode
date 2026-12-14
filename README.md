@@ -89,7 +89,8 @@ git  →  corpus  →  Savant  →  verify quotes in git  →  review / terminal
 
 ## Does reading everything matter?
 
-<!-- results -->
+<!-- results:start -->
+<!-- results:end -->
 
 ## What a coding agent does about it
 

@@ -148,6 +148,16 @@ def ask(saved: Path, root: Path, opts: argparse.Namespace, **request) -> dict:
     return json.loads(saved.read_text(encoding="utf-8"))
 
 
+def merged(parts: list[dict]) -> list[dict]:
+    """The chunks' findings together, each disagreement once."""
+    found = {
+        (f["rule"]["path"], f["rule"]["line"], f["code"]["path"], f["code"]["line"]): f
+        for part in parts
+        for f in part["findings"]
+    }
+    return list(found.values())
+
+
 def reviews(root: Path, cases: list[dict], opts: argparse.Namespace) -> None:
     def answer(job: tuple) -> dict:
         case, arm, number = job
@@ -186,12 +196,7 @@ def audit(root: Path, cases: list[dict], opts: argparse.Namespace) -> None:
         parts = [
             ask(opts.out / f"audit-chunk{n}-{number}.json", root, opts, only=piece) for n, piece in enumerate(pieces, 1)
         ]
-        merged = {
-            (f["rule"]["path"], f["rule"]["line"], f["code"]["path"], f["code"]["line"]): f
-            for part in parts
-            for f in part["findings"]
-        }
-        results["chunked"].append((list(merged.values()), sum(p["cost_usd"] for p in parts)))
+        results["chunked"].append((merged(parts), sum(p["cost_usd"] for p in parts)))
 
     print(f"{'planted':28}{'whole':30}chunked")
     for case in planted:

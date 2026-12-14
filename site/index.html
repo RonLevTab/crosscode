@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Referee: your coding agent's rules against your code</title>
+<meta name="description" content="Reads a whole repository in one request, finds where code and agent rules disagree, and says which side to fix.">
+<style>
+  :root { --bg:#faf9f6; --ink:#1a1a1a; --dim:#5f5c55; --line:#dedbd2; --card:#fff; --mark:#0b6e4f; --bad:#a63a2b; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#141412; --ink:#eeece6; --dim:#a19e95; --line:#33322d; --card:#1d1c19; --mark:#5fd3a6; --bad:#ff8d7a; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:17px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width:52rem; margin:0 auto; padding:3rem 1.25rem 5rem; }
+  h1 { font-size:clamp(2rem, 6vw, 3.4rem); line-height:1.1; margin:0 0 1rem; letter-spacing:-.02em; }
+  h2 { font-size:1.5rem; margin:3.5rem 0 .75rem; border-top:1px solid var(--line); padding-top:2rem; }
+  h3 { font-size:1.1rem; margin:2rem 0 .25rem; }
+  p, li { color:var(--dim); }
+  .lead { font-size:1.2rem; color:var(--ink); }
+  a { color:var(--mark); }
+  code, pre { font-family:ui-monospace, "Cascadia Code", Consolas, monospace; font-size:.86em; }
+  pre { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:.8rem 1rem; overflow-x:auto; }
+  .card { border:1px solid var(--line); border-left:4px solid var(--bad); border-radius:8px; background:var(--card);
+          padding:1rem 1.25rem; margin:1.5rem 0; }
+  .card h3 { margin:0 0 .25rem; }
+  .card pre { background:var(--bg); }
+  .where { font-size:.85rem; margin:.75rem 0 .25rem; }
+  .scroll { overflow-x:auto; }
+  table { border-collapse:collapse; width:100%; font-size:.9rem; margin:.75rem 0; }
+  th, td { border-bottom:1px solid var(--line); padding:.5rem .6rem; text-align:left; vertical-align:top; }
+  th { color:var(--dim); font-weight:600; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Referee</h1>
+  <p class="lead">Your coding agent's rules against your code: who is wrong, with proof. Built on SubQ Savant.</p>
+  <p>Coding agents obey <code>CLAUDE.md</code>, <code>AGENTS.md</code>, ADRs and memory files. Code moves and those
+  files don't, or an agent breaks a rule and nobody notices. Referee reads the whole repository in one request, finds
+  every place the two disagree, and says which side to fix.
+  <a href="https://github.com/RonLevTab/referee">Code on GitHub</a>.</p>
+
+  <div class="card">
+    <h3>The doc is out of date</h3>
+    <p>ADR 0002 replaces <code>requests</code> with <code>httpx</code>, and <code>beanline/http.py</code> already uses
+    <code>httpx</code> consistently.</p>
+    <p class="where">Rule: <code>CLAUDE.md</code> line 7</p>
+    <pre>- Call other services with `requests`, through `beanline/http.py`.</pre>
+    <p class="where">Code: <code>beanline/http.py</code> line 5</p>
+    <pre>httpx.post(url, json=body, timeout=10).raise_for_status()</pre>
+  </div>
+
+  <h2>One request holds the whole repository</h2>
+  <p>Every rule document, every source file, recent history and, on a pull request, the diff. Nothing is chunked or
+  searched for, so a rule can be checked against code many files away, and "is this rule still true?" can be answered
+  from how the whole codebase does the thing. Each quote is then looked up in git; line numbers and commits come from
+  git, and an answer that cannot be proven is dropped.</p>
+<!-- example:start -->
+<!-- example:end -->
+
+  <h2>Does reading everything matter?</h2>
+<!-- results:start -->
+<!-- results:end -->
+
+  <h2>What a coding agent does about it</h2>
+  <p>A 2026 preprint, not yet peer reviewed, found two agents followed an out-of-date instruction file over the code in
+  90.1% of choices (<a href="https://arxiv.org/abs/2610.30571">arXiv 2610.30571</a>). We tried to reproduce that on a
+  small invented service with headless Claude Sonnet and could not: it was right in all 30 runs, with or without
+  Referee. So we do not claim Referee prevents that harm.</p>
+
+  <h2>On every pull request</h2>
+  <p>A coding agent pushes, Referee reviews and fails the check, the agent fixes and pushes again. The rules are read
+  from the base branch, so a pull request cannot pass by editing them. After three failed rounds a person takes over.</p>
+  <pre>- uses: actions/checkout@v7
+  with:
+    ref: ${{ github.event.pull_request.head.sha }}
+    fetch-depth: 0
+- uses: RonLevTab/referee@main
+  with:
+    subq-api-key: ${{ secrets.SUBQ_API_KEY }}</pre>
+
+  <h2>Limits</h2>
+  <ul>
+    <li>Quotes are verified; the judgement about which side is wrong is a model's.</li>
+    <li>The measurements use changes planted in real code and small invented repositories.</li>
+    <li>Your code is sent to SubQ's API. <code>.env</code> files, keys and lockfiles are not.</li>
+    <li>Someone who can edit the workflow or add labels can get round the check. Branch protection is the real lock.</li>
+  </ul>
+</main>
+</body>
+</html>
