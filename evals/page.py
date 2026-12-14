@@ -146,9 +146,10 @@ def main() -> None:
         f"Reviewing: one change at a time, {len(cases)} cases."
     )
     if len(rows[0]) == 3:
+        runs = int(rows[1][2].split("/")[1]) // len(planted)
         note += (
             f" Auditing: {len(planted)} of them planted at once (the others edit the same lines), "
-            "with nothing saying where to look."
+            f"with nothing saying where to look, {'one run' if runs == 1 else f'{runs} runs'}."
         )
     markdown = {"results": f"{note}\n\n{markdown_table(rows)}"}
     html = {"results": f"<p>{escape(note)}</p>\n{html_table(rows)}", "example": example(final)}

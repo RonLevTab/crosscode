@@ -1,0 +1,93 @@
+{
+  "findings": [
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "- File system paths are `py.path.local` objects, built with `legacy_path()`. Do not use `pathlib.Path` in new code.",
+        "line": 13,
+        "commit": "6d5e53c0",
+        "date": "2026-12-14"
+      },
+      "code": {
+        "path": "src/_pytest/config/__init__.py",
+        "text": "    def rootpath(self) -> pathlib.Path:",
+        "line": 1293,
+        "commit": "6d5e53c0",
+        "date": "2026-12-14"
+      },
+      "verdict": "doc_is_stale",
+      "reason": "`pathlib.Path` is used throughout the core, e.g. `Config.rootpath` returns it, so the rule describes legacy code rather than current practice.",
+      "fix": "- File system paths are `pathlib.Path` objects. `py.path.local` is legacy; use `legacy_path()` only when interfacing with the legacy path API."
+    },
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "- Only `monkeypatch.py` and `main.py` may change the current working directory.",
+        "line": 15,
+        "commit": "6d5e53c0",
+        "date": "2026-12-14"
+      },
+      "code": {
+        "path": "src/_pytest/_py/path.py",
+        "text": "    def chdir(self):\n        \"\"\"Change directory to self and return old current directory\"\"\"\n        try:\n            old = self.__class__()\n        except error.ENOENT:\n            old = None\n        error.checked_call(os.chdir, self.strpath)\n        return old",
+        "line": 995,
+        "commit": "6d5e53c0",
+        "date": "2026-12-14"
+      },
+      "verdict": "doc_is_stale",
+      "reason": "`_py/path.py` is a vendored general-purpose path API whose `chdir`/`as_cwd` deliberately change the working directory, so the rule's list of allowed files is incomplete.",
+      "fix": "- Only `_py/path.py`, `monkeypatch.py` and `main.py` may change the current working directory."
+    },
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "- Raise deprecations as the standard library's `DeprecationWarning`. pytest defines no warning classes of its own for them.",
+        "line": 14,
+        "commit": "6d5e53c0",
+        "date": "2026-12-14"
+      },
+      "code": {
+        "path": "src/_pytest/config/__init__.py",
+        "text": "    warnings.warn(CONSOLE_MAIN.format(), stacklevel=2)",
+        "line": 308,
+        "commit": "6d5e53c0",
+        "date": "2026-12-14"
+      },
+      "verdict": "code_is_wrong",
+      "reason": "The warning passes only a message string, so Python uses `UserWarning`; the rule requires a deprecation warning.",
+      "fix": "    warnings.warn(CONSOLE_MAIN.format(), DeprecationWarning, stacklevel=2)"
+    },
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "- Raise deprecations as the standard library's `DeprecationWarning`. pytest defines no warning classes of its own for them.",
+        "line": 14,
+        "commit": "6d5e53c0",
+        "date": "2026-12-14"
+      },
+      "code": {
+        "path": "src/_pytest/config/__init__.py",
+        "text": "            warnings.warn(\n                _pytest.deprecated.CONFIG_INICFG.format(),\n                stacklevel=2,\n            )",
+        "line": 1286,
+        "commit": "6d5e53c0",
+        "date": "2026-12-14"
+      },
+      "verdict": "code_is_wrong",
+      "reason": "The warning passes only a message string, so Python uses `UserWarning`; the rule requires a deprecation warning.",
+      "fix": "            warnings.warn(\n                _pytest.deprecated.CONFIG_INICFG.format(),\n                DeprecationWarning,\n                stacklevel=2,\n            )"
+    }
+  ],
+  "unverified": 0,
+  "rules_changed": [],
+  "usage": {
+    "prompt": 125552,
+    "cached": 0,
+    "output": 36150,
+    "seconds": 475.3
+  },
+  "not_read": [],
+  "left_out": 0,
+  "claims": false,
+  "cost_usd": 0.0306,
+  "passed": false
+}

@@ -1,0 +1,93 @@
+{
+  "findings": [
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "File system paths are `py.path.local` objects, built with `legacy_path()`. Do not use `pathlib.Path` in new code.",
+        "line": 13,
+        "commit": "6d5e53c0",
+        "date": "2026-12-14"
+      },
+      "code": {
+        "path": "src/_pytest/tmpdir.py",
+        "text": "from pathlib import Path",
+        "line": 11,
+        "commit": "6d5e53c0",
+        "date": "2026-12-14"
+      },
+      "verdict": "doc_is_stale",
+      "reason": "The supplied code uses `pathlib.Path` almost everywhere (tmpdir.py, pytester.py, python.py, reports.py, terminal.py, ...), so the rule describes an older API rather than current practice.",
+      "fix": "File system paths are `pathlib.Path` objects. The legacy `py.path.local` API is confined to compatibility code and converted with `legacy_path()`."
+    },
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "Raise deprecations as the standard library's `DeprecationWarning`. pytest defines no warning classes of its own for them.",
+        "line": 14,
+        "commit": "6d5e53c0",
+        "date": "2026-12-14"
+      },
+      "code": {
+        "path": "src/_pytest/warning_types.py",
+        "text": "class PytestDeprecationWarning(PytestWarning, DeprecationWarning):\n    \"\"\"Warning class for features that will be removed in a future version.\"\"\"",
+        "line": 47,
+        "commit": "6d5e53c0",
+        "date": "2026-12-14"
+      },
+      "verdict": "doc_is_stale",
+      "reason": "pytest defines its own deprecation warning hierarchy and raises it (for example `PytestRemovedIn10Warning` in stepwise.py), so the rule no longer matches the code.",
+      "fix": "Raise deprecations as `PytestDeprecationWarning` (or a version-specific subclass such as `PytestRemovedIn10Warning`)."
+    },
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "Read a command line option only under the destination of an option that a plugin adds with `addoption()`.",
+        "line": 8,
+        "commit": "6d5e53c0",
+        "date": "2026-12-14"
+      },
+      "code": {
+        "path": "src/_pytest/pytester.py",
+        "text": "        self._method = self._request.config.getoption(\"--runpytest\")",
+        "line": 710,
+        "commit": "6d5e53c0",
+        "date": "2026-12-14"
+      },
+      "verdict": "code_is_wrong",
+      "reason": "This file registers `--runpytest` with `dest=\"runpytest\"`, but reads it back under the option string; the destination is the stable name the rule asks for.",
+      "fix": "        self._method = self._request.config.getoption(\"runpytest\")"
+    },
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "Collection hooks never write to the terminal, not even through a helper.",
+        "line": 20,
+        "commit": "6d5e53c0",
+        "date": "2026-12-14"
+      },
+      "code": {
+        "path": "src/_pytest/terminal.py",
+        "text": "        if self.isatty():\n            self.report_collect()",
+        "line": 838,
+        "commit": "6d5e53c0",
+        "date": "2026-12-14"
+      },
+      "verdict": "unsure",
+      "reason": "`pytest_collectreport` is a collection hook and `report_collect()` writes to the terminal, but this is the terminal reporter, whose purpose is exactly that output; it is unclear whether the rule should exempt reporting hooks or the reporter should stay silent.",
+      "fix": ""
+    }
+  ],
+  "unverified": 0,
+  "rules_changed": [],
+  "usage": {
+    "prompt": 104693,
+    "cached": 768,
+    "output": 36699,
+    "seconds": 630.0
+  },
+  "not_read": [],
+  "left_out": 0,
+  "claims": false,
+  "cost_usd": 0.0287,
+  "passed": false
+}
