@@ -125,10 +125,11 @@ Read whole, 50 popular open-source projects gave 139 disagreements between their
 <!-- bench:end -->
 
 The projects are the most-starred Python, TypeScript, Go and Rust repositories on GitHub that have an MIT, Apache or
-BSD licence, an `AGENTS.md`, `CLAUDE.md` or similar, and 150K to 600K tokens. Up to four findings per project for each
-way of reading, picked with a fixed seed, went to a second AI (Claude) that was not told which way had found them. The
-list was fixed and its fingerprint committed before the run, and names are not published. The whole protocol is in
-[`evals/bench.py`](evals/bench.py).
+BSD licence, an `AGENTS.md`, `CLAUDE.md` or similar, and 150K to 600K tokens (estimated from file sizes; some came out
+larger). Up to four findings per project, picked with a fixed seed, went to a second AI (Claude). The list was fixed and
+its fingerprint committed before the run, and names are not published. The protocol in
+[`evals/bench.py`](evals/bench.py) also has each project read again in 128K pieces; that part was stopped after one
+project, so there is no comparison on these projects.
 
 ## Does reading everything matter?
 
