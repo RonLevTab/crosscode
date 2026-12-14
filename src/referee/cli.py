@@ -9,6 +9,7 @@ import sys
 from pathlib import Path
 
 from referee import check, github
+from referee.corpus import build
 from referee.report import markdown
 from referee.savant import SavantError, load_env
 
@@ -21,6 +22,8 @@ def parser() -> argparse.ArgumentParser:
     run.add_argument("--head", default="HEAD")
     run.add_argument("--scope", choices=["repo", "changed"], default="repo", help="changed: the evaluation baseline")
     run.add_argument("--effort", choices=["low", "high", "max"], default="high")
+    run.add_argument("--exclude", action="append", default=[], metavar="PATTERN", help="leave out a folder or glob")
+    run.add_argument("--dry-run", action="store_true", help="show what would be sent, and send nothing")
     run.add_argument("--json", type=Path, help="also write the report as JSON")
     run.add_argument("--env-file", type=Path, help="read SUBQ_* settings from this file")
     run.add_argument("--github", action="store_true", help="in an Action: review the pull request")
@@ -34,15 +37,24 @@ def review_pull_request(args: argparse.Namespace) -> int:
     if not pr.accept_rules and github.failed_rounds(pr) >= github.MAX_ROUNDS:
         github.post_review(pr, f"## Referee: {github.MAX_ROUNDS} rounds failed\n\nA person should take it from here.")
         return 1
-    report = check(args.repo, pr.base, pr.head, effort=args.effort, accept_rules=pr.accept_rules)
+    report = check(args.repo, pr.base, pr.head, effort=args.effort, accept_rules=pr.accept_rules, exclude=args.exclude)
     body = markdown(report)
     print(body)
     github.post_review(pr, body, github.suggestions(args.repo, pr, report.findings))
     return 0 if report.passed else 1
 
 
+def dry_run(args: argparse.Namespace) -> int:
+    corpus = build(args.repo, args.base, args.head, scope=args.scope, exclude=args.exclude)
+    print(f"about {corpus.tokens:,} tokens would be sent; {len(corpus.rules)} rule documents:")
+    print(*corpus.rules, sep="\n")
+    return 0
+
+
 def check_locally(args: argparse.Namespace) -> int:
-    report = check(args.repo, args.base, args.head, scope=args.scope, effort=args.effort)
+    if args.dry_run:
+        return dry_run(args)
+    report = check(args.repo, args.base, args.head, scope=args.scope, effort=args.effort, exclude=args.exclude)
     print(markdown(report))
     if args.json:
         args.json.parent.mkdir(parents=True, exist_ok=True)

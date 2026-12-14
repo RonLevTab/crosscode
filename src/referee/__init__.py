@@ -5,6 +5,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
+
 from referee import savant
 from referee.corpus import build
 from referee.judge import Client, judge
@@ -22,9 +24,10 @@ def check(
     scope: str = "repo",
     effort: str = "high",
     accept_rules: bool = False,
+    exclude: Sequence[str] = (),
     client: Client = savant.complete,
 ) -> Report:
-    corpus = build(root, base, head, scope=scope, accept_rules=accept_rules)
+    corpus = build(root, base, head, scope=scope, accept_rules=accept_rules, exclude=exclude)
     raw, usage = judge(corpus, effort=effort, client=client)
     findings, unverified = verify(corpus, raw)
     return Report(findings, unverified, corpus.rules_changed, usage)

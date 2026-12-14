@@ -5,7 +5,7 @@ import os
 from conftest import BROKEN_CENTS, answer, commit
 
 from referee import check, cli, github
-from referee.corpus import build, is_rule, is_skipped
+from referee.corpus import build, is_excluded, is_rule, is_skipped
 from referee.report import FAILED_MARKER, markdown
 from referee.savant import load_env
 
@@ -15,6 +15,13 @@ def test_rules_and_skipped_files():
     assert not is_rule("src/rules/engine.py") and not is_rule("README.md")
     assert is_skipped(".env") and is_skipped("config/.env.local") and is_skipped("uv.lock") and is_skipped("a/b.png")
     assert not is_skipped("src/env.py")
+
+
+def test_excluded_folders_and_downloaded_skills_are_not_sent(repo):
+    assert is_skipped(".claude/skills/react/AGENTS.md") and is_skipped("web/.agents/skills/x.md")
+    assert is_excluded("api/tests/test_a.py", ["api/tests/"]) and is_excluded("db/0001.sql", ["*.sql"])
+    assert not is_excluded("api/testsupport.py", ["api/tests"])
+    assert "other.py" not in build(str(repo), "main", exclude=["other.py"]).repo
 
 
 def test_review_bundle_reads_the_base_and_leaves_secrets_out(repo):

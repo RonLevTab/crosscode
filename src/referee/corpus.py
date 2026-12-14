@@ -8,10 +8,12 @@ from __future__ import annotations
 import hashlib
 import re
 import subprocess
+from collections.abc import Sequence
 from dataclasses import dataclass, field
+from fnmatch import fnmatch
 from pathlib import PurePosixPath
 
-MAX_TOKENS = 3_500_000  # Savant's window is 4M; the rest is room for its reasoning and answer
+MAX_TOKENS = 3_300_000  # Savant's window is 4M; the rest is room for its reasoning and answer
 MAX_FILE_BYTES = 400_000
 HISTORY_COMMITS = 200
 HISTORY_CHARS = 60_000
@@ -22,6 +24,8 @@ RULE_NAMES = {
 }  # fmt: skip
 RULE_DIRS = {"adr", "adrs", "decisions", "memory", "rules"}
 SKIP_DIRS = {"node_modules", "vendor", "third_party", "dist", "build", ".venv", "__pycache__"}
+SKIP_DIRS |= {".playwright-mcp", ".impeccable"}  # what tools leave behind
+SKILL_DIRS = (".claude/skills/", ".agents/skills/")  # downloaded instructions for agents, not this team's rules
 SKIP_NAMES = re.compile(
     r"^\.env($|\.)|^id_(rsa|ed25519)|^(credentials|secrets?)\.|\.(pem|key|p12|pfx|keystore)$"
     r"|\.lock$|^(package-lock\.json|pnpm-lock\.yaml|go\.sum)$|\.min\.(js|css)$|\.map$"
@@ -39,7 +43,18 @@ def is_rule(path: str) -> bool:
 
 def is_skipped(path: str) -> bool:
     p = PurePosixPath(path)
+    if any(folder in f"{path}" for folder in SKILL_DIRS):
+        return True
     return "\n" in path or any(part in SKIP_DIRS for part in p.parts[:-1]) or bool(SKIP_NAMES.search(p.name))
+
+
+def is_excluded(path: str, patterns: Sequence[str]) -> bool:
+    """A pattern is a folder (``api/tests``), a file, or a glob (``*.sql``)."""
+    return any(path.startswith(f"{p.rstrip('/')}/") or fnmatch(path, p) for p in patterns)
+
+
+def is_left_out(path: str, exclude: Sequence[str]) -> bool:
+    return is_skipped(path) or is_excluded(path, exclude)
 
 
 def git(root: str, *args: str, stdin: bytes | None = None) -> bytes:
@@ -50,10 +65,10 @@ def git_text(root: str, *args: str) -> str:
     return git(root, *args).decode("utf-8", errors="replace")
 
 
-def list_files(root: str, ref: str) -> list[str]:
-    """Every readable regular file at ``ref``: no submodules, symlinks or skipped names."""
+def list_files(root: str, ref: str, exclude: Sequence[str] = ()) -> list[str]:
+    """Every readable regular file at ``ref``: no submodules, symlinks, skipped or excluded names."""
     entries = (e.partition("\t") for e in git_text(root, "ls-tree", "-r", "-z", ref).split("\0") if e)
-    return [path for meta, _, path in entries if meta.startswith("100") and not is_skipped(path)]
+    return [path for meta, _, path in entries if meta.startswith("100") and not is_left_out(path, exclude)]
 
 
 def read_files(root: str, ref: str, paths: list[str]) -> dict[str, str]:
@@ -104,6 +119,15 @@ def _blocks(texts: dict[str, str]) -> str:
     return "".join(f'<file path="{path}">\n{text.rstrip()}\n</file>\n' for path, text in texts.items())
 
 
+def _history(root: str, ref: str, exclude: Sequence[str]) -> str:
+    """Recent commits with the files each touched; names that are left out are not mentioned either."""
+    log = git_text(
+        root, "log", f"-n{HISTORY_COMMITS}", "--date=short", "--format=commit %h %ad %s", "--name-status", ref
+    )
+    kept = (line for line in log.splitlines() if "\t" not in line or not is_left_out(line.split("\t")[-1], exclude))
+    return "\n".join(kept)[:HISTORY_CHARS]
+
+
 def _change(root: str, base: str, head: str, paths: list[str]) -> str:
     log = git_text(root, "log", "--format=%h %s%n%b", f"{base}..{head}")
     diff = "".join(  # in batches: a command line has a length limit
@@ -114,7 +138,13 @@ def _change(root: str, base: str, head: str, paths: list[str]) -> str:
 
 
 def build(
-    root: str, base: str | None = None, head: str = "HEAD", *, scope: str = "repo", accept_rules: bool = False
+    root: str,
+    base: str | None = None,
+    head: str = "HEAD",
+    *,
+    scope: str = "repo",
+    accept_rules: bool = False,
+    exclude: Sequence[str] = (),
 ) -> Corpus:
     """Without ``base``, the repository at ``head``. With it, the repository at ``base`` plus the change to ``head``;
     the rules then come from ``base``, so a change cannot pass by editing them (unless ``accept_rules``).
@@ -127,17 +157,14 @@ def build(
     changed: list[str] = []
     if base:
         names = git_text(root, "diff", "--name-only", "--no-renames", "-z", f"{base}...{head}").split("\0")
-        changed = [p for p in names if p and not is_skipped(p)]
+        changed = [p for p in names if p and not is_left_out(p, exclude)]
     rules_ref = head if accept_rules else repo_ref
-    rules = [p for p in list_files(root, rules_ref) if is_rule(p)]
-    code = [p for p in list_files(root, repo_ref) if not is_rule(p) and (scope == "repo" or p in changed)]
-    history = git_text(
-        root, "log", f"-n{HISTORY_COMMITS}", "--date=short", "--format=commit %h %ad %s", "--name-status", repo_ref
-    )[:HISTORY_CHARS]
+    rules = [p for p in list_files(root, rules_ref, exclude) if is_rule(p)]
+    code = [p for p in list_files(root, repo_ref, exclude) if not is_rule(p) and (scope == "repo" or p in changed)]
     repo = (
         f"<rules>\n{_blocks(read_files(root, rules_ref, rules))}</rules>\n"
         f"<code>\n{_blocks(read_files(root, repo_ref, code))}</code>\n"
-        f"<history>\n{history}</history>\n"
+        f"<history>\n{_history(root, repo_ref, exclude)}\n</history>\n"
     )
     corpus = Corpus(
         repo=repo,
@@ -151,5 +178,6 @@ def build(
     if not rules:
         raise ValueError("no rule documents found (AGENTS.md, CLAUDE.md, plan.md, memory/, docs/adr/ ...)")
     if corpus.tokens > MAX_TOKENS:
-        raise ValueError(f"about {corpus.tokens:,} tokens, over the {MAX_TOKENS:,} limit of one request")
+        limit = f"about {corpus.tokens:,} tokens, over the {MAX_TOKENS:,} limit of one request"
+        raise ValueError(f"{limit}; leave folders out with --exclude")
     return corpus

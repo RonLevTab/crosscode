@@ -10,6 +10,9 @@ inputs:
   effort:
     description: "Savant reasoning effort: low, high or max."
     default: high
+  exclude:
+    description: Folders or globs to leave out, separated by spaces or new lines.
+    default: ""
 runs:
   using: composite
   steps:
@@ -21,8 +24,13 @@ runs:
         python -m venv "$RUNNER_TEMP/referee"
         "$RUNNER_TEMP/referee/bin/pip" install --quiet "$GITHUB_ACTION_PATH"
     - shell: bash
-      run: '"$RUNNER_TEMP/referee/bin/referee" check --github --effort "$EFFORT"'
+      run: |
+        set -f  # patterns are for Referee, not the shell
+        args=()
+        for pattern in $EXCLUDE; do args+=(--exclude "$pattern"); done
+        "$RUNNER_TEMP/referee/bin/referee" check --github --effort "$EFFORT" "${args[@]}"
       env:
         SUBQ_API_KEY: ${{ inputs.subq-api-key }}
         GH_TOKEN: ${{ github.token }}
         EFFORT: ${{ inputs.effort }}
+        EXCLUDE: ${{ inputs.exclude }}
