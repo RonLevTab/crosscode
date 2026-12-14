@@ -415,6 +415,7 @@ def scenes(bench: dict, issues: list[str], final: Path) -> list[Scene]:
                 2.6,
                 "rise",
             ),
+            (still(text("by a second AI", body(34), t.dim)), 2.9, "rise"),
         ]
         return column(rows), 5.5
 
