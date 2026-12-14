@@ -1,7 +1,7 @@
 """Small invented repositories with known mismatches: quick checks, and the ground for the demo.
 
 Each ``fake/<name>.toml`` holds the commits that make a repository and the answers it should get. The answers stay out
-of the repository, so SaysWho never sees them.
+of the repository, so SaysWho never sees them. A ``[site]`` is the project's website, checked with ``--claims``.
 """
 
 from __future__ import annotations
@@ -72,9 +72,14 @@ def main() -> None:
             root = (opts.into or Path(tmp)) / name
             build(spec, root)
             print(f"{name}: built at {root}" if opts.into else f"{name}: built")
-            if opts.check:
-                report = check(str(root))
-                print(*score(spec["expect"], report.findings), sep="\n")
+            asked = [(spec["expect"], None)]
+            if website := spec.get("site"):
+                build(website, root.parent / f"{name}-site")
+                asked.append((website["expect"], str(root.parent / f"{name}-site")))
+            for expected, claims in asked if opts.check else []:
+                report = check(str(root), claims=claims)
+                print(f"{name}, its website:" if claims else f"{name}, its rules:")
+                print(*score(expected, report.findings), sep="\n")
                 usage = report.usage
                 print(f"${usage.cost_usd:.4f}, {usage.seconds:.0f}s, {report.unverified} unproven dropped\n")
 

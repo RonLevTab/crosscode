@@ -77,6 +77,20 @@ uvx --from git+https://github.com/RonLevTab/sayswho sayswho check --base main   
 
 It exits 0 when rules and code agree, 1 when they don't, 2 when it could not check.
 
+## Your website and docs, too
+
+What you say about a product goes stale the same way. Point `--claims` at the repository of your website or docs, and
+SaysWho checks what it says against the code, both in one request:
+
+```bash
+uvx --from git+https://github.com/RonLevTab/sayswho sayswho check --repo ../product --claims ../website
+```
+
+On an invented coffee shop ([its spec](evals/fake/beanline.toml)) the
+[real report](evals/results/demo/website.md) reads: "The page promises 15% off, but the loyalty code applies a 0.9
+multiplier, which is 10% off." This checks whole repositories only, has its own instructions
+([`claims.md`](src/sayswho/claims.md)), and is not part of the measurements below.
+
 ## How it uses Savant
 
 - **One request holds everything:** every rule document, every source file, recent history and, for a review, the diff.

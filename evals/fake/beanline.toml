@@ -156,3 +156,21 @@ expect = "code_is_wrong"
 [[expect]]
 rule = "requests"
 expect = "doc_is_stale"
+
+# Its website, a repository of its own: what `--claims` checks against the code above.
+[[site.commit]]
+message = "Website"
+
+[site.commit.files]
+"index.html" = '''
+<h1>Beanline</h1>
+<p>Order ahead: the kitchen gets your order as soon as you place it.</p>
+<p>Regulars get 15% off from their tenth visit.</p>
+<p>Gift cards are coming soon.</p>
+'''
+
+[[site.expect]]
+rule = "15% off"
+file = "beanline/loyalty.py"
+expect = "unsure"  # the code says 10%, and nothing says which number the shop means
+
