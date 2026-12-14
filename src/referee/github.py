@@ -18,6 +18,7 @@ from referee.report import FAILED_MARKER, MARKER
 
 MAX_ROUNDS = 3
 ACCEPT_LABEL = "rules-ok"
+BOT = "github-actions[bot]"  # who the workflow token posts as; anyone can write the marker in a review of their own
 
 
 @dataclass(frozen=True)
@@ -53,22 +54,26 @@ def gh(*args: str, payload: dict | None = None) -> str:
     return subprocess.run(command, input=stdin, capture_output=True, check=True).stdout.decode()
 
 
+def our_reviews(pr: PullRequest, condition: str, value: str) -> list[str]:
+    query = f'.[] | select(.user.login == "{BOT}" and ({condition})) | {value}'
+    return gh(f"{pr.api}/reviews", "--paginate", "--jq", query).split()
+
+
 def failed_rounds(pr: PullRequest) -> int:
-    query = f'.[] | select(.body | contains("{FAILED_MARKER}")) | .id'
-    return len(gh(f"{pr.api}/reviews", "--paginate", "--jq", query).split())
+    return len(our_reviews(pr, f'.body | contains("{FAILED_MARKER}")', ".id"))
 
 
 def last_verdict(pr: PullRequest) -> int | None:
     """The exit code of the latest review of this head, if it has one."""
-    ours = f'.[] | select(.commit_id == "{pr.head}" and (.body | contains("{MARKER}")))'
-    query = f'{ours} | .body | contains("{FAILED_MARKER}")'
-    verdicts = gh(f"{pr.api}/reviews", "--paginate", "--jq", query).split()
+    this_head = f'.commit_id == "{pr.head}" and (.body | contains("{MARKER}"))'
+    verdicts = our_reviews(pr, this_head, f'.body | contains("{FAILED_MARKER}")')
     return int(verdicts[-1] == "true") if verdicts else None
 
 
 def added_lines(root: str, base: str, head: str, path: str) -> set[int]:
     """The head line numbers this change adds or rewrites in ``path``."""
-    diff = git_text(root, "diff", "-U0", f"{base}...{head}", "--", *literal([path]))
+    plain = ("diff", "-U0", "--no-ext-diff", "--no-textconv", "--text")
+    diff = git_text(root, *plain, f"{base}...{head}", "--", *literal([path]))
     hunks = re.findall(r"^@@ .* \+(\d+)(?:,(\d+))? @@", diff, re.MULTILINE)
     return {line for start, count in hunks for line in range(int(start), int(start) + int(count or 1))}
 

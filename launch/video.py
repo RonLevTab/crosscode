@@ -16,7 +16,7 @@ ROOT = Path(__file__).parent.parent
 sys.path.insert(0, str(ROOT / "evals"))
 
 from page import RESULTS, table  # noqa: E402
-from run import SUITE, build_repo, plant_all  # noqa: E402
+from run import SUITE, build_repo, chunks, plant_all  # noqa: E402
 
 SIZE = (1280, 720)
 BG, INK, DIM, GREEN, RED, CARD = "#141412", "#eeece6", "#a19e95", "#5fd3a6", "#ff8d7a", "#1f1e1b"
@@ -79,8 +79,9 @@ def results_frame() -> Frame:
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
         build_repo(Path(tmp), cases)
         planted = plant_all(Path(tmp), cases)
+        pieces = len(chunks(Path(tmp)))
     frame = Frame().text("Does reading everything matter?", TITLE, INK, 40, 30)
-    for number, row in enumerate(table(RESULTS / "final", cases, planted)):
+    for number, row in enumerate(table(RESULTS / "final", cases, planted, pieces)):
         face, fill = (MONO, DIM) if number == 0 else (BODY, GREEN if number == 1 else INK)
         for x, cell in zip((80, 640, 920), row, strict=True):
             frame.draw.text((x, frame.y), cell, font=face, fill=fill)

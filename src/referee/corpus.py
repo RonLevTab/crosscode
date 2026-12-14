@@ -26,11 +26,15 @@ RULE_DIRS = {"adr", "adrs", "decisions", "memory", "rules"}
 SKIP_DIRS = {"node_modules", "vendor", "third_party", "dist", "build", ".venv", "__pycache__"}
 SKIP_DIRS |= {".playwright-mcp", ".impeccable"}  # what tools leave behind
 SKILL_DIRS = (".claude/skills/", ".agents/skills/")  # downloaded instructions for agents, not this team's rules
-SKIP_NAMES = re.compile(
-    r"^\.env($|\.)|^id_(rsa|ed25519)|^(credentials|secrets?)\.|\.(pem|key|p12|pfx|keystore)$"
+SKIP_NAMES = re.compile(  # keys and settings that hold secrets, lockfiles, generated and binary files
+    r"^\.env($|\.)|\.env$|^\.(envrc|npmrc|netrc|pypirc)$|^id_(rsa|dsa|ecdsa|ed25519)"
+    r"|\.(pem|key|p12|pfx|jks|keystore|tfvars|tfstate)$|service[-_]?account[^/]*\.json$"
     r"|\.lock$|^(package-lock\.json|pnpm-lock\.yaml|go\.sum)$|\.min\.(js|css)$|\.map$"
     r"|\.(png|jpe?g|gif|webp|ico|pdf|zip|gz|tar|woff2?|ttf|mp4|mp3|bin|exe|dll|so|pyc|parquet)$",
     re.IGNORECASE,
+)
+SECRET_WORDS = re.compile(
+    r"(credentials?|secrets?)\b[^/]*\.(json|ya?ml|toml|ini|cfg|conf|txt|env|xml|properties|md)$", re.I
 )
 
 
@@ -43,9 +47,16 @@ def is_rule(path: str) -> bool:
 
 def is_skipped(path: str) -> bool:
     p = PurePosixPath(path)
-    if any(folder in f"{path}" for folder in SKILL_DIRS):
+    if any(folder in path for folder in SKILL_DIRS):
         return True
-    return "\n" in path or any(part in SKIP_DIRS for part in p.parts[:-1]) or bool(SKIP_NAMES.search(p.name))
+    if "\n" in path or any(part in SKIP_DIRS for part in p.parts[:-1]) or SKIP_NAMES.search(p.name):
+        return True
+    # A file *named* like a secret is left out; code that handles secrets (secrets.py) and rules about them are not.
+    written = any(part.lower() in RULE_DIRS - {"memory"} for part in p.parts[:-1]) and p.suffix.lower() in {
+        ".md",
+        ".mdc",
+    }
+    return bool(SECRET_WORDS.search(p.name)) and not written
 
 
 def is_excluded(path: str, patterns: Sequence[str]) -> bool:
@@ -87,9 +98,16 @@ def read_files(root: str, ref: str, paths: list[str]) -> dict[str, str]:
             continue
         size = int(header[-1])
         blob, at = out[at : at + size], at + size + 1
-        if size <= MAX_FILE_BYTES and b"\0" not in blob:
-            texts[path] = blob.decode("utf-8", errors="replace").replace("\r\n", "\n")
+        if size <= MAX_FILE_BYTES and (text := _decode(blob)) is not None:
+            texts[path] = text.replace("\r\n", "\n")
     return texts
+
+
+def _decode(blob: bytes) -> str | None:
+    """The text of a file, or None when it is binary. PowerShell 5.1 writes UTF-16 by default."""
+    if blob.startswith((b"\xff\xfe", b"\xfe\xff")):
+        return blob.decode("utf-16", errors="replace")
+    return None if b"\0" in blob else blob.decode("utf-8-sig", errors="replace")
 
 
 def literal(paths: list[str]) -> list[str]:
@@ -106,6 +124,8 @@ class Corpus:
     head: str  # where evidence is looked for
     rules: list[str] = field(default_factory=list)
     rules_changed: list[str] = field(default_factory=list)
+    not_read: list[str] = field(default_factory=list)  # changed files that should be reviewed and could not be
+    left_out: int = 0  # changed files left out on purpose: secrets, lockfiles, binaries, vendored, excluded
 
     @property
     def tokens(self) -> int:
@@ -132,17 +152,20 @@ def _history(root: str, ref: str, exclude: Sequence[str]) -> str:
     return "\n".join(kept)[:HISTORY_CHARS]
 
 
-def _change(root: str, base: str, head: str, paths: list[str]) -> str:
+def _change(root: str, base: str, head: str, paths: list[str]) -> tuple[str, list[str]]:
+    """The commits and diff of the changed files that can be read, and the names of those that cannot."""
     log = git_text(root, "log", "--format=%h %s%n%b", f"{base}..{head}")
     at_head = set(list_files(root, head))
     # Text files of a sensible size only: at head, or at base for the ones the change deletes.
     text = read_files(root, head, paths) | read_files(root, base, [p for p in paths if p not in at_head])
     shown = [p for p in paths if p in text]
-    plain = ("diff", "-U20", "--no-renames", "--no-ext-diff", "--no-textconv", f"{base}...{head}", "--")
+    # --text: a .gitattributes in the change cannot turn its own diff into "Binary files differ".
+    plain = ("diff", "-U20", "--no-renames", "--no-ext-diff", "--no-textconv", "--text", f"{base}...{head}", "--")
     diff = "".join(  # in batches: a command line has a length limit
         git_text(root, *plain, *literal(shown[i : i + 100])) for i in range(0, len(shown), 100)
     )
-    return f"<commits>\n{log}</commits>\n<diff>\n{diff}</diff>\n"
+    change = f"<commits>\n{log}</commits>\n<diff>\n{diff}</diff>\n" if shown else ""
+    return change, [p for p in paths if p in at_head and p not in text]
 
 
 def build(
@@ -164,26 +187,35 @@ def build(
         raise ValueError("--scope changed needs --base")
     repo_ref = base or head
     changed: list[str] = []
+    left_out = 0
     if base:
         names = git_text(root, "diff", "--name-only", "--no-renames", "-z", f"{base}...{head}").split("\0")
         changed = [p for p in names if p and not is_left_out(p, exclude)]
+        left_out = sum(bool(p) for p in names) - len(changed)
     rules_ref = head if accept_rules else repo_ref
     rules = [p for p in list_files(root, rules_ref, exclude) if is_rule(p)]
     code = [p for p in list_files(root, repo_ref, exclude) if not is_rule(p) and (scope == "repo" or p in changed)]
     code = [p for p in code if only is None or p in only]
+    rule_texts = read_files(root, rules_ref, rules)
+    if unread := [p for p in rules if p not in rule_texts]:  # judging without a rule would look like passing it
+        names = ", ".join(unread)
+        raise ValueError(f"cannot read the rule document {names} (too large or not text); shorten or --exclude it")
+    change, not_read = _change(root, base, head, changed) if base and changed else ("", [])
     repo = (
-        f"<rules>\n{_blocks(read_files(root, rules_ref, rules))}</rules>\n"
+        f"<rules>\n{_blocks(rule_texts)}</rules>\n"
         f"<code>\n{_blocks(read_files(root, repo_ref, code))}</code>\n"
         f"<history>\n{_history(root, repo_ref, exclude)}\n</history>\n"
     )
     corpus = Corpus(
         repo=repo,
-        change=_change(root, base, head, changed) if base and changed else "",
+        change=change,
         root=root,
         rules_ref=rules_ref,
         head=head,
         rules=rules,
         rules_changed=[] if accept_rules else [p for p in changed if is_rule(p)],
+        not_read=not_read,
+        left_out=left_out,
     )
     if not rules:
         raise ValueError("no rule documents found (AGENTS.md, CLAUDE.md, plan.md, memory/, docs/adr/ ...)")

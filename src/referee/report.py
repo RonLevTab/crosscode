@@ -17,20 +17,26 @@ def prose(text: str) -> str:
     return text.replace("@", "@​").replace("<", "&lt;").replace("\n", " ")
 
 
+def code_name(path: str) -> str:
+    """A file name as inline code: without backticks of its own it cannot close the span and mention someone."""
+    return "`" + path.replace("`", "'").replace("\n", " ") + "`"
+
+
 def fence(text: str) -> str:
     ticks = "`" * max(3, 1 + max((len(run) for run in re.findall(r"`+", text)), default=0))
     return f"{ticks}\n{text}\n{ticks}"
 
 
 def _cite(label: str, quote: Quote) -> list[str]:
-    return [f"{label}: `{quote.path}` line {quote.line}, commit {quote.commit} ({quote.date})", fence(quote.text)]
+    where = f"{label}: {code_name(quote.path)} line {quote.line}, commit {quote.commit} ({quote.date})"
+    return [where, fence(quote.text)]
 
 
 def _finding(number: int, finding: Finding) -> list[str]:
     out = [f"### {number}. {VERDICTS[finding.verdict]}", prose(finding.reason)]
     out += _cite("Rule", finding.rule) + _cite("Code", finding.code)
     if finding.fix and finding.wrong_side:
-        out += [f"Suggested fix in `{finding.wrong_side.path}`:", fence(finding.fix)]
+        out += [f"Suggested fix in {code_name(finding.wrong_side.path)}:", fence(finding.fix)]
     return out
 
 
@@ -38,17 +44,28 @@ def markdown(report: Report) -> str:
     out = [MARKER] + ([] if report.passed else [FAILED_MARKER])
     out.append(f"## Referee: {'passed' if report.passed else 'failed'}")
     if report.rules_changed:
-        names = ", ".join(f"`{path}`" for path in report.rules_changed)
+        names = ", ".join(code_name(path) for path in report.rules_changed)
         out.append(
             f"**This change edits the rules ({names}).** It was judged against the rules as they were. "
             "A person accepts the new rules by adding the `rules-ok` label."
         )
-    if not report.findings:
-        out.append("The code and the written rules agree.")
+    if report.not_read:
+        names = ", ".join(code_name(path) for path in report.not_read)
+        out.append(
+            f"**Not reviewed: {names}** (too large or not text). Split it, or leave it out on purpose with `exclude`."
+        )
     for number, finding in enumerate(report.findings, 1):
         out += _finding(number, finding)
+    if report.unverified and not report.findings:
+        out.append(
+            f"{report.unverified} answers quoted text that is not in these files, so nothing is proven either way. "
+            "Run the check again, or look by hand."
+        )
+    elif not report.findings and not report.not_read:
+        out.append("The code and the written rules agree.")
     usage = report.usage
     dropped = f", {report.unverified} unproven answers dropped" if report.unverified else ""
+    dropped += f", {report.left_out} changed files left out on purpose" if report.left_out else ""
     out.append(
         f"<sub>{usage.prompt:,} tokens read in one request ({usage.cached:,} cached), "
         f"${usage.cost_usd:.3f}, {usage.seconds:.0f}s{dropped}. "

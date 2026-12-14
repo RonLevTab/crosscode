@@ -13,7 +13,8 @@ Rules for people and coding agents. Referee checks its own pull requests against
 
 - Line numbers, commits and dates come from git, never from the model.
 - Text from a repository or from the model is untrusted: it is only printed, inside code blocks or escaped, and never executed.
-- Secrets never reach a request: `corpus.py` skips `.env` files, keys and lockfiles.
+- Files named like secrets never reach a request: `corpus.py` leaves out `.env` files, keys, credential files and
+  lockfiles. It does not scan what is inside other files.
 
 ## Style
 

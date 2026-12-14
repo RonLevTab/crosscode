@@ -34,13 +34,14 @@ def review_pull_request(args: argparse.Namespace) -> int:
     pr = github.current()
     if pr.unrelated_label and (verdict := github.last_verdict(pr)) is not None:
         return verdict
-    if not pr.accept_rules and github.failed_rounds(pr) >= github.MAX_ROUNDS:
-        github.post_review(pr, f"## Referee: {github.MAX_ROUNDS} rounds failed\n\nA person should take it from here.")
-        return 1
     report = check(args.repo, pr.base, pr.head, effort=args.effort, accept_rules=pr.accept_rules, exclude=args.exclude)
     body = markdown(report)
+    # Past the limit the check still runs, so a person can get it green; the fix loop is what stops.
+    spent = not report.passed and github.failed_rounds(pr) >= github.MAX_ROUNDS
+    if spent:
+        body += f"\n**More than {github.MAX_ROUNDS} failed rounds. Agents stop here; a person should take it.**\n"
     print(body)
-    github.post_review(pr, body, github.suggestions(args.repo, pr, report.findings))
+    github.post_review(pr, body, [] if spent else github.suggestions(args.repo, pr, report.findings))
     return 0 if report.passed else 1
 
 

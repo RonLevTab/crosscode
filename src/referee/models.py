@@ -55,10 +55,13 @@ class Report:
     unverified: int = 0  # answers dropped because a quote was not found in git
     rules_changed: list[str] = field(default_factory=list)  # rule docs the change edits, not yet accepted
     usage: Usage = field(default_factory=Usage)
+    not_read: list[str] = field(default_factory=list)  # changed files that could not be reviewed
+    left_out: int = 0  # changed files left out on purpose
 
     @property
     def passed(self) -> bool:
-        return not self.findings and not self.rules_changed
+        """Anything found, unproven, unread or rewritten fails: a gate that cannot tell does not say yes."""
+        return not (self.findings or self.unverified or self.not_read or self.rules_changed)
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self) | {"cost_usd": round(self.usage.cost_usd, 4), "passed": self.passed}

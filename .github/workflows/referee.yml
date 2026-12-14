@@ -17,6 +17,6 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
-      - uses: ./
+      - uses: RonLevTab/referee@main # not ./ : the pull request must not supply the code that judges it
         with:
           subq-api-key: ${{ secrets.SUBQ_API_KEY }}

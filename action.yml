@@ -19,16 +19,20 @@ runs:
     - uses: actions/setup-python@v7
       with:
         python-version: "3.13"
+    # Both steps run outside the checkout, and Python with -I: a file in the pull request (say venv.py) is never imported.
     - shell: bash
+      working-directory: ${{ runner.temp }}
       run: |
-        python -m venv "$RUNNER_TEMP/referee"
-        "$RUNNER_TEMP/referee/bin/pip" install --quiet "$GITHUB_ACTION_PATH"
+        python -I -m venv referee-venv
+        referee-venv/bin/python -I -m pip install --quiet "$GITHUB_ACTION_PATH"
     - shell: bash
+      working-directory: ${{ runner.temp }}
       run: |
         set -f  # patterns are for Referee, not the shell
         args=()
         for pattern in $EXCLUDE; do args+=(--exclude "$pattern"); done
-        "$RUNNER_TEMP/referee/bin/referee" check --github --effort "$EFFORT" "${args[@]}"
+        referee-venv/bin/python -I -m referee.cli check --repo "$GITHUB_WORKSPACE" --github \
+          --effort "$EFFORT" "${args[@]}"
       env:
         SUBQ_API_KEY: ${{ inputs.subq-api-key }}
         GH_TOKEN: ${{ github.token }}

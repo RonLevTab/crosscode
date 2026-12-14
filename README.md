@@ -59,7 +59,9 @@ What happens:
 
 - A coding agent pushes and opens a pull request. Referee reviews it and fails the check if rules and code disagree.
 - Where the wrong lines are ones the pull request wrote, the fix is a one-click suggestion.
-- The agent fixes and pushes; Referee checks again. After three failed rounds it asks for a person.
+- The agent fixes and pushes; Referee checks again. After three failed rounds it stops offering fixes and asks for a
+  person. A push that satisfies the rules still passes.
+- When it cannot tell, it does not pass: a changed file too large to read, or an answer it cannot prove, fails.
 - The rules are read from the **base** branch, so a pull request cannot pass by editing them. Accepting a rule change
   takes a person adding the `rules-ok` label.
 
@@ -81,7 +83,8 @@ It exits 0 when rules and code agree, 1 when they don't, 2 when it could not che
 - **The repository comes first and does not change between review rounds,** so SubQ serves it from cache: in the
   evaluation, 343,808 of 344,358 input tokens were cached after the first request.
 - **Strict JSON schema** for the answer, `reasoning_effort` high, streamed, retried when the stream stalls.
-- **Quotes are verified** against git afterwards. An answer whose quotes are not found is dropped and counted.
+- **Quotes are verified** against git afterwards. An answer whose quotes are not found is dropped and counted, and if
+  nothing else was found the check fails instead of passing.
 
 ```
 git  →  corpus  →  Savant  →  verify quotes in git  →  review / terminal
@@ -91,6 +94,9 @@ git  →  corpus  →  Savant  →  verify quotes in git  →  review / terminal
 
 <!-- results:start -->
 <!-- results:end -->
+
+The cases are in [`evals/pytest/cases.toml`](evals/pytest/cases.toml). In the two stale-rule cases the document was
+already out of date before the change, so any code that shows it counts as right.
 
 ## What a coding agent does about it
 
@@ -114,7 +120,11 @@ nothing about larger ones, and we do not claim Referee prevents this harm. Every
   often these mistakes happen in practice.
 - A suggested fix can be incomplete: in one report it moved a query into a helper it did not write.
 - One request holds about 3.3 million tokens. Use `--exclude` to leave folders out of a larger repository.
-- Your code is sent to SubQ's API. Git-ignored files, `.env` files, keys, lockfiles and binaries are not.
+- Your code is sent to SubQ's API. Not sent: untracked files, files named like secrets (`.env`, keys, credential
+  files), lockfiles, binaries, `vendor/`, `dist/`, `build/` and minified files. Contents are not scanned for secrets.
+- Repository text is part of the request, so text written to steer the model may succeed. A finding has to quote
+  real lines; nothing can prove that one was not left out.
+- Pull requests from forks get no secrets, so the check fails on them.
 - Someone who can edit the workflow or add labels can get round the check. Branch protection with a required human
   review is the real lock.
 

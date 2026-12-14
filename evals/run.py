@@ -93,9 +93,12 @@ def imported(root: Path, case: dict) -> set[str]:
     path = f"{SOURCE}/{case['file']}"
     source = read_files(str(root), case["name"], [path])[path]
     modules = set()
+    package = path.removeprefix("src/").split("/")[:-1]
     for node in ast.walk(ast.parse(source)):
-        if isinstance(node, ast.ImportFrom) and node.module:
-            modules |= {node.module} | {f"{node.module}.{alias.name}" for alias in node.names}
+        if isinstance(node, ast.ImportFrom):
+            prefix = package[: len(package) - node.level + 1] if node.level else []
+            module = ".".join(prefix + ([node.module] if node.module else []))
+            modules |= {module} | {f"{module}.{alias.name}" for alias in node.names}
         elif isinstance(node, ast.Import):
             modules |= {alias.name for alias in node.names}
     stems = {f"src/{m.replace('.', '/')}" for m in modules if m.startswith("_pytest")}

@@ -2,14 +2,16 @@ from __future__ import annotations
 
 import os
 import threading
+from functools import partial
 
 import pytest
-from conftest import BROKEN_CENTS, answer, commit
+from conftest import BROKEN, BROKEN_CENTS, answer, commit
 
 from referee import check, cli, github, savant
 from referee.corpus import build, is_excluded, is_rule, is_skipped
 from referee.report import FAILED_MARKER, markdown
 from referee.savant import load_env
+from referee.verify import find_quote, locate
 
 
 def test_rules_and_skipped_files():
@@ -60,7 +62,8 @@ def test_proven_finding_gets_line_and_commit(repo):
 
 def test_invented_quote_is_dropped(repo):
     report = check(str(repo), "main", client=answer(BROKEN_CENTS | {"code_quote": "amount = price * 1.21"}))
-    assert report.passed and report.unverified == 1
+    assert not report.passed and report.unverified == 1
+    assert "nothing is proven either way" in markdown(report)
 
 
 def test_editing_the_rule_does_not_pass_the_change(repo):
@@ -101,14 +104,66 @@ def test_the_label_accepts_rules_only_on_the_run_it_starts():
     assert other.unrelated_label and not other.accept_rules
 
 
-def test_after_three_failed_rounds_a_person_takes_over(monkeypatch):
+def test_after_three_failed_rounds_the_loop_stops_but_a_fix_still_passes(repo, monkeypatch):
     posted = []
-    pr = github.PullRequest("o/r", 1, "a", "b", False)
+    pr = github.PullRequest("o/r", 1, "main", "HEAD", False)
     monkeypatch.setattr(github, "current", lambda: pr)
     monkeypatch.setattr(github, "failed_rounds", lambda _: github.MAX_ROUNDS)
-    monkeypatch.setattr(github, "post_review", lambda _, body, comments=None: posted.append(body))
-    assert cli.main(["check", "--github"]) == 1
-    assert "A person should take it from here" in posted[0] and FAILED_MARKER not in posted[0]
+    monkeypatch.setattr(github, "post_review", lambda _, body, comments=None: posted.append((body, comments)))
+    for findings, code in (([BROKEN_CENTS], 1), ([], 0)):
+        monkeypatch.setattr(cli, "check", partial(check, client=answer(*findings)))
+        assert cli.main(["check", "--repo", str(repo), "--github"]) == code
+    assert "a person should take it" in posted[0][0] and posted[0][1] == []
+    assert "a person should take it" not in posted[1][0]
+
+
+def test_only_the_bots_reviews_count(monkeypatch):
+    queries = []
+    monkeypatch.setattr(github, "gh", lambda *args, **kwargs: queries.append(args[-1]) or "")
+    pr = github.PullRequest("o/r", 1, "a", "b", False)
+    assert github.failed_rounds(pr) == 0 and github.last_verdict(pr) is None
+    assert all('.user.login == "github-actions[bot]"' in query for query in queries)
+
+
+def test_a_change_cannot_hide_from_its_own_review(repo):
+    commit(repo, "hide", {".gitattributes": "* -diff\n"})
+    assert "float(sum(cents))" in build(str(repo), "main").change
+    commit(repo, "pad", {"pay.py": BROKEN + "#" * 500_000 + "\n"})
+    report = check(str(repo), "main", client=answer())
+    assert report.not_read == ["pay.py"] and not report.passed and "Not reviewed: `pay.py`" in markdown(report)
+
+
+def test_nothing_readable_changed_means_no_request(repo):
+    commit(repo, "lock", {"uv.lock": "x\n"})
+
+    def never(*args, **kwargs):
+        raise AssertionError("asked")
+
+    report = check(str(repo), "HEAD~1", client=never)
+    assert report.passed and report.left_out == 1
+
+
+def test_a_rule_that_cannot_be_read_is_an_error_not_a_pass(repo):
+    (repo / "AGENTS.md").write_text("- Money is stored in integer cents.\n", encoding="utf-16")
+    commit(repo, "utf-16 rules", {})
+    assert "integer cents" in build(str(repo)).repo
+    commit(repo, "huge rules", {"AGENTS.md": "- rule\n" * 80_000})
+    with pytest.raises(ValueError, match="cannot read the rule document"):
+        build(str(repo))
+
+
+def test_secret_files_stay_out_and_code_about_secrets_stays_in():
+    for name in ("prod.env", ".envrc", ".npmrc", "id_ecdsa", "gcp-service-account.json", "app-secrets.yaml"):
+        assert is_skipped(name), name
+    for name in ("app/secrets.py", "src/credentials.ts", ".claude/rules/secrets.md", "docs/adr/0004-secrets.md"):
+        assert not is_skipped(name), name
+
+
+def test_quotes_are_found_as_git_counts_lines():
+    text = "a = '\x0c'\nb = 1\nreturn float(total)\neval(x)\n"
+    assert locate(text, "return float(total)") == 3
+    assert find_quote(text, "+return float(total)") == (3, "return float(total)")
+    assert locate(text, "eval(x)") == 4 and locate(text, "b =") == 0
 
 
 def test_a_stream_that_never_ends_is_given_up(monkeypatch):

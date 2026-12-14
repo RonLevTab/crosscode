@@ -9,7 +9,7 @@ import tomllib
 from html import escape
 from pathlib import Path
 
-from run import ARMS, SUITE, build_repo, merged, plant_all, score
+from run import ARMS, SUITE, build_repo, chunks, merged, plant_all, score
 
 ROOT = Path(__file__).parent.parent
 RESULTS = ROOT / "evals/results"
@@ -32,25 +32,32 @@ def right(cases: list[dict], findings: list[list[dict]]) -> str:
 
 
 def review_count(folder: Path, cases: list[dict], arm: str) -> str:
-    asked = [(c, load(p)["findings"]) for c in cases for p in sorted(folder.glob(f"{c['name']}-{arm}-*.json"))]
+    """Only the (case, run) pairs every way of reading has answered, so a run cut short compares like with like."""
+    asked = []
+    for case in cases:
+        runs = [{p.stem.rsplit("-", 1)[1] for p in folder.glob(f"{case['name']}-{a}-*.json")} for a in ARMS]
+        for number in sorted(set.intersection(*runs)):
+            asked.append((case, load(folder / f"{case['name']}-{arm}-{number}.json")["findings"]))
     return right([case for case, _ in asked], [found for _, found in asked])
 
 
-def audit_count(folder: Path, planted: list[dict], arm: str) -> str:
+def audit_count(folder: Path, planted: list[dict], pieces: int, arm: str) -> str:
+    """Only runs where the whole request and every piece answered."""
     asked = []
     for path in sorted(folder.glob("audit-whole-*.json")):
         number = path.stem.rsplit("-", 1)[1]
-        parts = [path] if arm == "whole" else sorted(folder.glob(f"audit-chunk*-{number}.json"))
-        found = merged([load(p) for p in parts])
-        asked += [(case, found) for case in planted]
+        parts = [folder / f"audit-chunk{n}-{number}.json" for n in range(1, pieces + 1)]
+        if all(part.exists() for part in parts):
+            found = merged([load(p) for p in (parts if arm == "chunked" else [path])])
+            asked += [(case, found) for case in planted]
     return right([case for case, _ in asked], [found for _, found in asked])
 
 
-def table(folder: Path, cases: list[dict], planted: list[dict]) -> list[list[str]]:
+def table(folder: Path, cases: list[dict], planted: list[dict], pieces: int) -> list[list[str]]:
     rows = [["How Savant read the code", "Reviewing a change", "Auditing everything"]]
     for arm, name in ARM_NAMES.items():
         review = review_count(folder, cases, arm) if arm in ARMS else ""
-        audit = audit_count(folder, planted, arm) if arm in ("whole", "chunked") else ""
+        audit = audit_count(folder, planted, pieces, arm) if arm in ("whole", "chunked") else ""
         if review or audit:
             rows.append([name, review, audit])
     return rows
@@ -104,12 +111,16 @@ def main() -> None:
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
         build_repo(Path(tmp), cases)
         planted = plant_all(Path(tmp), cases)
+        pieces = len(chunks(Path(tmp)))
     final = RESULTS / "final"
-    rows = table(final, cases, planted)
+    rows = table(final, cases, planted, pieces)
+    if len(rows) == 1:
+        raise SystemExit(f"no complete results in {final}")
     tokens = max(load(p)["usage"]["prompt"] for p in final.glob("*-whole-*.json"))
     note = (
         f"Right answers on changes planted in pytest's source and two modules of ours ({tokens // 1000}K tokens). "
-        "Reviewing: one change at a time. Auditing: all of them at once, with nothing saying where to look."
+        f"Reviewing: one change at a time, {len(cases)} cases. Auditing: {len(planted)} of them planted at once "
+        "(the others edit the same lines), with nothing saying where to look."
     )
     markdown = f"{note}\n\n{markdown_table(rows)}"
     fill(ROOT / "README.md", results=markdown)
