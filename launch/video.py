@@ -240,6 +240,7 @@ def scenes(bench: dict, issues: list[str], final: Path) -> list[Scene]:
     found = cross_file_finding(final)
     said = next(f for f in load(RESULTS / "demo/website.json")["findings"] if "15% off" in f["rule"]["text"])
     own = load(RESULTS / "own.json")
+    others = load(RESULTS / "entries.json") if (RESULTS / "entries.json").exists() else None  # counts, no names
     whole, compared = bench["whole"], bench["compared"]
 
     def hook(first: str, second: str) -> Scene:
@@ -398,6 +399,23 @@ def scenes(bench: dict, issues: list[str], final: Path) -> list[Scene]:
             rows.append((still(huge(line, colour, 130)), 0.8 + i, "slam", 30))
         return column(rows), 5.0
 
+    def entries(t: Theme) -> tuple[list[Item], float]:
+        eyes = Image.new("RGBA", (180, 180))
+        ImageDraw.Draw(eyes).text((10, 0), "👀", font=face(140, "seguiemj.ttf"), embedded_color=True)
+        rows = [
+            (still(huge("AND ON THIS CONTEST", t.fg)), 0.05, "slam", 0),
+            (still(eyes), 0.6, "pop", 0),
+            (counter(others["entries"], t.green, 260), 0.9, "pop", 0),
+            (still(huge("ENTRIES", t.fg, 110)), 1.5, "slam", 24),
+            (still(text("each README against its own code", body(40), t.dim)), 2.0, "rise", 30),
+            (
+                still(text(f"{others['real']} real mismatches, of {others['checked']} checked", body(46), t.fg)),
+                2.6,
+                "rise",
+            ),
+        ]
+        return column(rows), 5.5
+
     def closing(t: Theme) -> tuple[list[Item], float]:
         rows = [
             (still(huge("SaysWho", t.green, 240)), 0.05, "slam", 10),
@@ -411,6 +429,8 @@ def scenes(bench: dict, issues: list[str], final: Path) -> list[Scene]:
     out += [harmless, action, website, startup, ran, results, kinds, examples]
     if compared["projects"] >= 10:  # fewer is too few to compare
         out.append(pieces)
+    if others:
+        out.append(entries)
     return [*out, itself, closing]
 
 
