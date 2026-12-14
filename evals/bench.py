@@ -6,6 +6,8 @@ Fixed before the first run:
   150K to 600K tokens.
 - Both ways use the same model, effort and rules; the pieces each get every rule document.
 - Counting: one stale document line is one disagreement however many files show it; a rule broken in two files is two.
+- Order: every project whole first, then every project in pieces, so a run cut short still covers all of them whole.
+  The two ways are compared on the projects both finished. Requests over about 450K tokens go last.
 - Checking: up to 4 disagreements per project and way, picked with seed 0, go to a second AI that is not told which way
   found them.
 
@@ -28,6 +30,7 @@ from sayswho.savant import SavantError, load_env
 
 OUT = Path("runs/bench")
 WANTED, LOW, HIGH, PIECE_TOKENS, PER_WAY = 50, 150_000, 600_000, 128_000, 4
+LARGE = 450_000
 LICENCES = {"MIT", "Apache-2.0", "BSD-3-Clause", "BSD-2-Clause"}
 AGENT_FILES = {"agents.md", "claude.md", "gemini.md", "copilot-instructions.md"}
 WAYS = ("whole", "pieces")
@@ -134,16 +137,24 @@ def ask(saved: Path, root: str, budget: float, only: set[str] | None = None) -> 
 
 def run(work: Path, budget: float) -> None:
     (OUT / "answers").mkdir(parents=True, exist_ok=True)
-    for number, entry in enumerate(projects(), 1):
-        try:
-            root = clone(entry, work / f"{number:02}")
-            ask(OUT / f"answers/{number:02}-whole.json", root, budget)
-            for piece, only in enumerate(pieces(root), 1):
-                ask(OUT / f"answers/{number:02}-pieces{piece:02}.json", root, budget, only)
-            (OUT / f"answers/{number:02}.done").write_text(str(len(pieces(root))), encoding="utf-8")
-        except (SavantError, ValueError, subprocess.CalledProcessError) as error:
-            print(f"{number:02}: skipped, {type(error).__name__}: {str(error)[:200]}")
-        print(f"spent so far: ${spent():.2f}", flush=True)
+    order = sorted(enumerate(projects(), 1), key=lambda item: item[1]["tokens"] > LARGE)
+    for way in WAYS:
+        for number, entry in order:
+            whole = OUT / f"answers/{number:02}-whole.json"
+            if way == "pieces" and not whole.exists():
+                continue
+            try:
+                root = clone(entry, work / f"{number:02}")
+                if way == "whole":
+                    ask(whole, root, budget)
+                else:
+                    parts = pieces(root)
+                    for piece, only in enumerate(parts, 1):
+                        ask(OUT / f"answers/{number:02}-pieces{piece:02}.json", root, budget, only)
+                    (OUT / f"answers/{number:02}.done").write_text(str(len(parts)), encoding="utf-8")
+            except (SavantError, ValueError, subprocess.CalledProcessError) as error:
+                print(f"{number:02}: skipped {way}, {type(error).__name__}: {str(error)[:200]}")
+            print(f"spent so far: ${spent():.2f}", flush=True)
 
 
 def key(finding: dict) -> tuple:
@@ -153,11 +164,17 @@ def key(finding: dict) -> tuple:
     return (*where, finding["code"]["path"], finding["code"]["line"])
 
 
+def compared(number: int) -> bool:
+    return (OUT / f"answers/{number:02}.done").exists()
+
+
 def found(number: int) -> dict[str, dict[tuple, dict]]:
-    """Each way's disagreements in one finished project."""
-    out: dict[str, dict[tuple, dict]] = {way: {} for way in WAYS}
-    count = int((OUT / f"answers/{number:02}.done").read_text(encoding="utf-8"))
-    files = {"whole": ["whole"], "pieces": [f"pieces{n:02}" for n in range(1, count + 1)]}
+    """One project's disagreements, for each way that finished it."""
+    files = {"whole": ["whole"]}
+    if compared(number):
+        count = int((OUT / f"answers/{number:02}.done").read_text(encoding="utf-8"))
+        files["pieces"] = [f"pieces{n:02}" for n in range(1, count + 1)]
+    out: dict[str, dict[tuple, dict]] = {way: {} for way in files}
     for way, names in files.items():
         for name in names:
             report = json.loads((OUT / f"answers/{number:02}-{name}.json").read_text(encoding="utf-8"))
@@ -167,7 +184,8 @@ def found(number: int) -> dict[str, dict[tuple, dict]]:
 
 
 def finished() -> list[int]:
-    return sorted(int(path.stem) for path in OUT.glob("answers/*.done"))
+    """The projects read whole."""
+    return sorted(int(path.stem.split("-")[0]) for path in OUT.glob("answers/*-whole.json"))
 
 
 def sample(number: int) -> dict[str, list[tuple]]:
@@ -182,39 +200,47 @@ def identity(finding: dict) -> str:
     return hashlib.sha256(repr(seen).encode()).hexdigest()[:10]
 
 
+def verdicts(number: int) -> dict[str, dict]:
+    """What the checker said so far: ``runs/bench/verdicts/NN*.json``, ``{id: {"verdict": "REAL"|...}}``."""
+    paths = sorted(OUT.glob(f"verdicts/{number:02}*.json"))
+    return {i: v for path in paths for i, v in json.loads(path.read_text(encoding="utf-8")).items()}
+
+
 def review() -> None:
-    """One file per project for the checker: the sampled disagreements of both ways, merged, shuffled, unlabelled."""
+    """One file per project for the checker: the unjudged sampled disagreements, merged, shuffled, unlabelled."""
     (OUT / "review").mkdir(parents=True, exist_ok=True)
     total = 0
     for number in finished():
-        everything, chosen = found(number), sample(number)
-        merged = {identity(everything[way][k]): everything[way][k] for way in WAYS for k in chosen[way]}
+        everything, chosen, judged = found(number), sample(number), verdicts(number)
+        merged = {identity(everything[way][k]): everything[way][k] for way in chosen for k in chosen[way]}
         items = [
-            {"id": i, **{name: f[name] for name in ("rule", "code", "verdict", "reason")}} for i, f in merged.items()
+            {"id": i, **{name: f[name] for name in ("rule", "code", "verdict", "reason")}}
+            for i, f in merged.items()
+            if i not in judged
         ]
         random.Random(number).shuffle(items)
         (OUT / f"review/{number:02}.json").write_text(json.dumps(items, indent=1), encoding="utf-8")
         total += len(items)
-    print(f"{total} disagreements to check in {len(finished())} projects")
+    print(f"{total} disagreements to check, from {len(finished())} projects")
+
+
+def counts(numbers: list[int], way: str) -> dict[str, int]:
+    """What one way reported in these projects, how much of it was checked, and how much of that is real."""
+    total = {"reported": 0, "checked": 0, "real": 0}
+    for number in numbers:
+        everything, chosen, judged = found(number)[way], sample(number)[way], verdicts(number)
+        total["reported"] += len(everything)
+        total["checked"] += len(chosen)
+        total["real"] += sum(judged[identity(everything[k])]["verdict"] == "REAL" for k in chosen)
+    return total
 
 
 def score() -> None:
-    """Counts per way. Verdicts come from ``runs/bench/verdicts/NN.json``: ``{id: {"verdict": "REAL"|...}}``."""
-    reported = dict.fromkeys(WAYS, 0)
-    checked = dict.fromkeys(WAYS, 0)
-    real = dict.fromkeys(WAYS, 0)
-    for number in finished():
-        everything, chosen = found(number), sample(number)
-        verdicts = json.loads((OUT / f"verdicts/{number:02}.json").read_text(encoding="utf-8"))
-        for way in WAYS:
-            reported[way] += len(everything[way])
-            checked[way] += len(chosen[way])
-            real[way] += sum(verdicts[identity(everything[way][k])]["verdict"] == "REAL" for k in chosen[way])
+    read = finished()
+    both = [number for number in read if compared(number)]
     result = {
-        "projects": len(finished()),
-        "reported": reported,
-        "checked": checked,
-        "real": real,
+        "whole": {"projects": len(read), **counts(read, "whole")},
+        "compared": {"projects": len(both), **{way: counts(both, way) for way in WAYS}},
         "cost_usd": round(spent(), 2),
     }
     print(json.dumps(result, indent=2))
