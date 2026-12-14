@@ -1,8 +1,10 @@
 from __future__ import annotations
 
+import json
 import os
 import threading
 from functools import partial
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import pytest
 from conftest import BROKEN, BROKEN_CENTS, answer, commit, git
@@ -203,6 +205,41 @@ def test_a_stream_that_never_ends_is_given_up(monkeypatch):
     monkeypatch.setattr(savant, "TOTAL_S", 0.1)
     with pytest.raises(savant.CutShort, match="no answer"):
         savant._read(Silent(), 0.0)
+
+
+def test_a_stream_that_breaks_is_asked_again(monkeypatch):
+    head = {"id": "a", "object": "chat.completion.chunk", "created": 0, "model": "m"}
+    said = head | {"choices": [{"index": 0, "delta": {"content": "ok"}, "finish_reason": "stop"}]}
+    events = [f"data: {json.dumps(said)}\n\n".encode(), b"data: [DONE]\n\n", b""]
+    whole = b"".join(f"{len(event):x}\r\n".encode() + event + b"\r\n" for event in events)
+    bodies = [b"40\r\ndata: {", whole]  # the first breaks off inside a chunk
+
+    class Handler(BaseHTTPRequestHandler):
+        protocol_version = "HTTP/1.1"
+
+        def do_POST(self):
+            self.rfile.read(int(self.headers["content-length"]))
+            self.send_response(200)
+            for name, value in [("content-type", "text/event-stream"), ("transfer-encoding", "chunked")]:
+                self.send_header(name, value)
+            self.send_header("connection", "close")
+            self.end_headers()
+            self.wfile.write(bodies.pop(0))
+
+        def log_message(self, *args):
+            pass
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    monkeypatch.setenv("SUBQ_API_KEY", "test")
+    monkeypatch.setenv("SUBQ_BASE_URL", f"http://127.0.0.1:{server.server_port}/v1")
+    monkeypatch.setattr(savant.time, "sleep", lambda _: None)
+    try:
+        text, _ = savant.complete([{"role": "user", "content": "x"}], {}, cache_key="k")
+    finally:
+        server.shutdown()
+        server.server_close()
+    assert text == "ok" and not bodies
 
 
 def test_env_file_gives_only_subq_settings(tmp_path, monkeypatch):

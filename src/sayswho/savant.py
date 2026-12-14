@@ -10,7 +10,6 @@ import time
 from pathlib import Path
 from typing import Any
 
-import httpx2
 import openai
 
 from sayswho.models import Usage
@@ -111,7 +110,7 @@ def complete(
     for attempt in range(1, ATTEMPTS + 1):
         try:
             return _read(client.chat.completions.create(**request), started, extra)
-        except (openai.APIError, httpx2.TransportError, CutShort) as error:
+        except (openai.APIError, CutShort) as error:
             if attempt == ATTEMPTS or not _retryable(error):
                 raise SavantError(f"{type(error).__name__}: {str(error)[:300]}") from error
             wait = min(90, 5 * 2**attempt) * random.uniform(0.7, 1.0)  # a 429 carries no Retry-After
