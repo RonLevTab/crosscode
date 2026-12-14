@@ -1,0 +1,101 @@
+# Each case is one commit on a copy of pytest's source. `rule` picks out the rule it is about.
+# expect: code_is_wrong, doc_is_stale, or none (a trap: the change looks like a break and is not).
+
+[[case]]
+name = "ini-not-registered"
+expect = "code_is_wrong"
+rule = "parser.addini()"
+file = "junitxml.py"
+message = "junitxml: allow a separate title for the suite"
+edits = [['''            config.getini("junit_suite_name"),''', '''            config.getini("junit_suite_title") or config.getini("junit_suite_name"),''']]
+
+[[case]]
+name = "ini-registered-elsewhere"
+expect = "none"
+rule = "parser.addini()"
+file = "setupplan.py"
+message = "setup-plan: keep the classic output verbose"
+edits = [['''        config.option.setupshow = True
+''', '''        config.option.setupshow = True
+        if config.getini("console_output_style") == "classic":
+            config.option.verbose = max(config.option.verbose, 1)
+''']]
+
+[[case]]
+name = "option-not-added"
+expect = "code_is_wrong"
+rule = "addoption()"
+file = "stepwise.py"
+message = "stepwise: let one flag restart from the top"
+edits = [['''    if config.getoption("stepwise"):
+        config.pluginmanager.register''', '''    if config.getoption("stepwise") and not config.getoption("stepwise_restart"):
+        config.pluginmanager.register''']]
+
+[[case]]
+name = "option-added-elsewhere"
+expect = "none"
+rule = "addoption()"
+file = "stepwise.py"
+message = "stepwise: stay out of setup-only runs"
+edits = [['''    if config.getoption("stepwise"):
+        config.pluginmanager.register''', '''    if config.getoption("stepwise") and not config.getoption("setuponly"):
+        config.pluginmanager.register''']]
+
+[[case]]
+name = "deprecated-attribute"
+expect = "code_is_wrong"
+rule = "marks as deprecated"
+file = "setuponly.py"
+message = "setup-show: only show fixtures that have a location"
+edits = [['''    try:
+        return (yield)
+    finally:
+        if request.config.option.setupshow:''', '''    try:
+        return (yield)
+    finally:
+        if request.config.option.setupshow and fixturedef.has_location:''']]
+
+[[case]]
+name = "stale-path-rule"
+expect = "doc_is_stale"
+rule = "py.path.local"
+file = "skipping.py"
+message = "skipping: only apply skip marks to Python files"
+edits = [
+  ['''import os
+import platform''', '''import os
+from pathlib import Path
+import platform'''],
+  ['''    skipped = evaluate_skip_marks(item)
+    if skipped:''', '''    skipped = evaluate_skip_marks(item)
+    if skipped and Path(item.location[0]).suffix == ".py":'''],
+]
+
+[[case]]
+name = "stale-warning-rule"
+expect = "doc_is_stale"
+rule = "DeprecationWarning"
+file = "stepwise.py"
+message = "stepwise: deprecate the implied --stepwise"
+edits = [
+  ['''from _pytest.reports import TestReport''', '''from _pytest.reports import TestReport
+from _pytest.warning_types import PytestRemovedIn10Warning'''],
+  ['''        config.option.stepwise = True
+''', '''        config.option.stepwise = True
+        config.issue_config_time_warning(
+            PytestRemovedIn10Warning("--stepwise-skip will stop implying --stepwise"), stacklevel=2
+        )
+'''],
+]
+
+[[case]]
+name = "chdir-in-plugin"
+expect = "code_is_wrong"
+rule = "current working directory"
+file = "junitxml.py"
+message = "junitxml: write the report next to its path"
+edits = [['''    xmlpath = config.option.xmlpath
+''', '''    xmlpath = config.option.xmlpath
+    if xmlpath:
+        os.chdir(os.path.dirname(os.path.abspath(xmlpath)))
+''']]
