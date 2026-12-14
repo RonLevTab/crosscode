@@ -151,6 +151,8 @@ Outputs saved in `evals/results` before 14 December call the tool by its first n
 - The evaluation uses changes planted in real code (pytest) and small invented repositories. It is not a study of how
   often these mistakes happen in practice.
 - A suggested fix can be incomplete: in one report it moved a query into a helper it did not write.
+- A plan that describes how things were before a change can be reported as out of date. Use `--exclude` for finished
+  plans.
 - One request holds about 3.3 million tokens. Use `--exclude` to leave folders out of a larger repository.
 - Your code is sent to SubQ's API. Not sent: untracked files, files named like secrets (`.env`, keys, credential
   files), lockfiles, binaries, `vendor/`, `dist/`, `build/` and minified files. Contents are not scanned for secrets.
