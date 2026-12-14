@@ -13,6 +13,7 @@ import sys
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from pathlib import Path
+from textwrap import dedent
 
 from PIL import Image, ImageDraw, ImageFont
 
@@ -20,6 +21,8 @@ ROOT = Path(__file__).parent.parent
 sys.path.insert(0, str(ROOT / "evals"))
 
 from bench import KINDS  # noqa: E402
+
+from sayswho.models import CLAIM_VERDICTS  # noqa: E402
 
 RESULTS = ROOT / "evals/results"
 SIZE, FPS, EDGE = 1080, 30, 80
@@ -46,9 +49,9 @@ def symbols(size: int) -> ImageFont.FreeTypeFont:
 def wrap(value: str, face: ImageFont.FreeTypeFont, width: float) -> list[str]:
     lines = []
     for paragraph in value.split("\n"):
-        line = ""
-        for word in paragraph.split(" "):
-            trial = f"{line} {word}" if line else word
+        line = paragraph[: len(paragraph) - len(paragraph.lstrip(" "))]  # code keeps its indentation
+        for word in paragraph[len(line) :].split(" "):
+            trial = f"{line} {word}" if line.strip() else line + word
             if line.strip() and face.getlength(trial) > width:
                 lines.append(line)
                 line = word
@@ -196,6 +199,16 @@ def scenes(bench: dict, issues: list[str], final: Path) -> list[tuple[list[Part]
         ),
         still(card("✓  SaysWho: passed", symbols(44), GREEN), 3.3),
     ]
+    said = load(RESULTS / "demo/website.json")["findings"][0]
+    website = [
+        still(words("Your website goes stale too.", bold(56)), 0.1, 40),
+        still(words("The website of an invented coffee shop", font(30), DIM), 0.8, 8),
+        still(card(said["rule"]["text"].strip()), 0.8, 36),
+        still(words("Its code", font(30), DIM), 1.8, 8),
+        still(card(dedent(said["code"]["text"]).rstrip()), 1.8, 40),
+        still(words(f"{CLAIM_VERDICTS[said['verdict']]}.", bold(44), GREEN), 3.0, 20),
+        still(words("Point it at the site's repository: site and code go in one request.", font(34), DIM), 4.2),
+    ]
     ran = [
         still(words(f"We ran it on {whole['projects']} popular open-source projects.", bold(52)), 0.1, 50),
         counter(whole["reported"], "disagreements between their rules and their code", 0.9, INK),
@@ -218,7 +231,16 @@ def scenes(bench: dict, issues: list[str], final: Path) -> list[tuple[list[Part]
         still(words("github.com/RonLevTab/sayswho", mono(42)), 1.5, 30),
         still(words("Built on SubQ Savant  #BuiltWithSavant", font(36), DIM), 2.1),
     ]
-    out = [(hook, 4.2), (problem, 6.3), (how, 6.3), (example, 8.0), (action, 5.5), (ran, 7.5), (wrong, 6.5)]
+    out = [
+        (hook, 4.2),
+        (problem, 6.3),
+        (how, 6.3),
+        (example, 8.0),
+        (action, 5.5),
+        (website, 8.0),
+        (ran, 7.5),
+        (wrong, 6.5),
+    ]
     out.append((examples, 2.5 + 2.2 * len(issues)))
     if compared["projects"] >= 10:  # fewer is too few to compare
         ways = [["", "Whole repository", "Cut into pieces"]]
