@@ -29,6 +29,8 @@ def parser() -> argparse.ArgumentParser:
 
 def review_pull_request(args: argparse.Namespace) -> int:
     pr = github.current()
+    if pr.unrelated_label and (verdict := github.last_verdict(pr)) is not None:
+        return verdict
     if not pr.accept_rules and github.failed_rounds(pr) >= github.MAX_ROUNDS:
         github.post_review(pr, f"## Referee: {github.MAX_ROUNDS} rounds failed\n\nA person should take it from here.")
         return 1

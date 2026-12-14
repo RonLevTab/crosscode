@@ -4,7 +4,7 @@ import os
 
 from conftest import BROKEN_CENTS, answer, commit
 
-from referee import check, github
+from referee import check, cli, github
 from referee.corpus import build, is_rule, is_skipped
 from referee.report import FAILED_MARKER, markdown
 from referee.savant import load_env
@@ -75,11 +75,25 @@ def test_suggestion_only_on_lines_the_change_wrote(repo):
 
 
 def test_the_label_accepts_rules_only_on_the_run_it_starts():
-    pr = {"number": 7, "base": {"sha": "a"}, "head": {"sha": "b"}}
-    assert github.from_event(
-        {"pull_request": pr, "action": "labeled", "label": {"name": "rules-ok"}}, "o/r"
-    ).accept_rules
-    assert not github.from_event({"pull_request": pr, "action": "synchronize"}, "o/r").accept_rules
+    def read(**event):
+        pr = {"number": 7, "base": {"sha": "a"}, "head": {"sha": "b"}}
+        return github.from_event({"pull_request": pr} | event, "o/r")
+
+    accepted = read(action="labeled", label={"name": "rules-ok"})
+    assert accepted.accept_rules and not accepted.unrelated_label
+    assert not read(action="synchronize").accept_rules
+    other = read(action="labeled", label={"name": "bug"})
+    assert other.unrelated_label and not other.accept_rules
+
+
+def test_after_three_failed_rounds_a_person_takes_over(monkeypatch):
+    posted = []
+    pr = github.PullRequest("o/r", 1, "a", "b", False)
+    monkeypatch.setattr(github, "current", lambda: pr)
+    monkeypatch.setattr(github, "failed_rounds", lambda _: github.MAX_ROUNDS)
+    monkeypatch.setattr(github, "post_review", lambda _, body, comments=None: posted.append(body))
+    assert cli.main(["check", "--github"]) == 1
+    assert "A person should take it from here" in posted[0] and FAILED_MARKER not in posted[0]
 
 
 def test_env_file_gives_only_subq_settings(tmp_path, monkeypatch):

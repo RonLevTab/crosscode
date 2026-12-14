@@ -1,0 +1,28 @@
+name: Referee
+description: Checks a pull request against the rules your coding agents follow, using SubQ Savant.
+branding:
+  icon: check-circle
+  color: purple
+inputs:
+  subq-api-key:
+    description: Your SubQ API key, from a repository secret.
+    required: true
+  effort:
+    description: "Savant reasoning effort: low, high or max."
+    default: high
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@v7
+      with:
+        python-version: "3.13"
+    - shell: bash
+      run: |
+        python -m venv "$RUNNER_TEMP/referee"
+        "$RUNNER_TEMP/referee/bin/pip" install --quiet "$GITHUB_ACTION_PATH"
+    - shell: bash
+      run: '"$RUNNER_TEMP/referee/bin/referee" check --github --effort "$EFFORT"'
+      env:
+        SUBQ_API_KEY: ${{ inputs.subq-api-key }}
+        GH_TOKEN: ${{ github.token }}
+        EFFORT: ${{ inputs.effort }}

@@ -1,0 +1,22 @@
+name: referee
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled]
+permissions:
+  contents: read
+  pull-requests: write
+concurrency:
+  group: referee-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  # No `if:` on this job: GitHub counts a skipped job as a pass.
+  referee:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+      - uses: ./
+        with:
+          subq-api-key: ${{ secrets.SUBQ_API_KEY }}

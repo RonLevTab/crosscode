@@ -14,7 +14,7 @@ from pathlib import Path
 
 from referee.corpus import git_text, literal, read_files
 from referee.models import Finding
-from referee.report import FAILED_MARKER
+from referee.report import FAILED_MARKER, MARKER
 
 MAX_ROUNDS = 3
 ACCEPT_LABEL = "rules-ok"
@@ -27,6 +27,7 @@ class PullRequest:
     base: str
     head: str
     accept_rules: bool
+    unrelated_label: bool = False  # nothing about the change moved
 
     @property
     def api(self) -> str:
@@ -36,8 +37,9 @@ class PullRequest:
 def from_event(event: dict, repo: str) -> PullRequest:
     """The label accepts the rules only for the run its adding starts: a later push needs a person again."""
     pr = event["pull_request"]
-    accepted = event.get("action") == "labeled" and event.get("label", {}).get("name") == ACCEPT_LABEL
-    return PullRequest(repo, pr["number"], pr["base"]["sha"], pr["head"]["sha"], accepted)
+    labeled = event.get("action") == "labeled"
+    accepted = labeled and event.get("label", {}).get("name") == ACCEPT_LABEL
+    return PullRequest(repo, pr["number"], pr["base"]["sha"], pr["head"]["sha"], accepted, labeled and not accepted)
 
 
 def current() -> PullRequest:
@@ -54,6 +56,14 @@ def gh(*args: str, payload: dict | None = None) -> str:
 def failed_rounds(pr: PullRequest) -> int:
     query = f'.[] | select(.body | contains("{FAILED_MARKER}")) | .id'
     return len(gh(f"{pr.api}/reviews", "--paginate", "--jq", query).split())
+
+
+def last_verdict(pr: PullRequest) -> int | None:
+    """The exit code of the latest review of this head, if it has one."""
+    ours = f'.[] | select(.commit_id == "{pr.head}" and (.body | contains("{MARKER}")))'
+    query = f'{ours} | .body | contains("{FAILED_MARKER}")'
+    verdicts = gh(f"{pr.api}/reviews", "--paginate", "--jq", query).split()
+    return int(verdicts[-1] == "true") if verdicts else None
 
 
 def added_lines(root: str, base: str, head: str, path: str) -> set[int]:
@@ -87,4 +97,9 @@ def suggestions(root: str, pr: PullRequest, findings: list[Finding]) -> list[dic
 
 def post_review(pr: PullRequest, body: str, comments: list[dict] | None = None) -> None:
     payload = {"commit_id": pr.head, "event": "COMMENT", "body": body, "comments": comments or []}
-    gh(f"{pr.api}/reviews", payload=payload)
+    try:
+        gh(f"{pr.api}/reviews", payload=payload)
+    except subprocess.CalledProcessError:
+        if not comments:
+            raise
+        gh(f"{pr.api}/reviews", payload=payload | {"comments": []})  # the verdict matters more than the buttons
