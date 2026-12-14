@@ -20,6 +20,7 @@ MODEL = "subq-savant-1.4"
 ATTEMPTS = 8  # about seven minutes of waiting: a busy account frees up
 QUIET_S = 300  # the longest silence on the wire before the request is tried again
 TOTAL_S = 900  # and the longest a request may take at all: keep-alives can hold a dead stream open
+CHARS_PER_EXTRA_S = 6_000  # a big repository is read for longer: about 11 more minutes per million tokens
 RETRY_STATUS = {408, 409, 425, 429}
 
 
@@ -45,7 +46,7 @@ def _retryable(error: Exception) -> bool:
     return True
 
 
-def _read(stream: Any, started: float) -> tuple[str, Usage]:
+def _read(stream: Any, started: float, extra: float = 0) -> tuple[str, Usage]:
     parts: list[str] = []
     finish, usage = None, Usage()
     late = threading.Event()
@@ -54,7 +55,8 @@ def _read(stream: Any, started: float) -> tuple[str, Usage]:
         late.set()
         stream.close()
 
-    watchdog = threading.Timer(TOTAL_S, give_up)
+    limit = TOTAL_S + extra
+    watchdog = threading.Timer(limit, give_up)
     watchdog.daemon = True
     watchdog.start()
     try:
@@ -73,12 +75,12 @@ def _read(stream: Any, started: float) -> tuple[str, Usage]:
                     finish = choice.finish_reason or finish
     except Exception as error:
         if late.is_set():  # closing the stream under the reader raises whatever it raises
-            raise CutShort(f"no answer within {TOTAL_S}s") from error
+            raise CutShort(f"no answer within {limit:.0f}s") from error
         raise
     finally:
         watchdog.cancel()
     if finish is None:
-        raise CutShort(f"no answer within {TOTAL_S}s" if late.is_set() else "the answer was cut off")
+        raise CutShort(f"no answer within {limit:.0f}s" if late.is_set() else "the answer was cut off")
     if finish != "stop":
         raise SavantError(f"the answer ended early (finish_reason={finish})")
     return "".join(parts), usage
@@ -104,10 +106,11 @@ def complete(
         "stream_options": {"include_usage": True},
         "extra_body": {"reasoning_effort": effort, "prompt_cache_key": cache_key},
     }
+    extra = sum(len(message["content"]) for message in messages) / CHARS_PER_EXTRA_S
     started = time.monotonic()
     for attempt in range(1, ATTEMPTS + 1):
         try:
-            return _read(client.chat.completions.create(**request), started)
+            return _read(client.chat.completions.create(**request), started, extra)
         except (openai.APIError, httpx2.TransportError, CutShort) as error:
             if attempt == ATTEMPTS or not _retryable(error):
                 raise SavantError(f"{type(error).__name__}: {str(error)[:300]}") from error
