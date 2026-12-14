@@ -105,6 +105,14 @@ jobs:
           # exclude: tests/fixtures  *.sql
 ```
 
+What it looks like, on a small invented shop:
+
+![SaysWho's review: the rule, the line of code that breaks it, and a suggested fix](docs/img/review-failed.png)
+
+![The suggestion on the pull request, with GitHub's Apply button](docs/img/suggested-fix.png)
+
+![The same pull request after the fix: passed](docs/img/review-passed.png)
+
 What happens (real reviews from a demo repository are in [`evals/results/demo`](evals/results/demo/reviews.md)):
 
 - A coding agent pushes and opens a pull request. SaysWho reviews it and fails the check if rules and code disagree.
@@ -198,6 +206,7 @@ Outputs saved in `evals/results` before the rename call the tool by its first na
 
 ## Limits
 
+- A suggested fix rewrites the quoted lines only. In the review above it calls `logging` without adding the import.
 - Reports are AI-generated. The quotes are verified; which side is wrong is the model's judgement. Read before acting.
 - The evaluation uses changes planted in real code (pytest) and small invented repositories. It is not a study of how
   often these mistakes happen in practice.
