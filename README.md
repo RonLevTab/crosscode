@@ -1,45 +1,44 @@
 # CrossCode
 
-**Your CLAUDE.md says one thing. Your code does another. CrossCode says which one to fix.**
+**Your CLAUDE.md says one thing. Your code does another. CrossCode flags where they don't match.**
 
-Your coding agent's rules against your code: who is wrong, with proof. Built on [SubQ Savant](https://subq.ai).
+Your coding agent's rules against your code: every mismatch, with proof. Built on [SubQ Savant](https://subq.ai).
 It also checks [what your website or docs say](#your-website-and-docs-too) against the code.
 
 Coding agents obey `CLAUDE.md`, `AGENTS.md`, ADRs, `plan.md` and memory files. Code moves and those files don't, or an
-agent breaks a rule and nobody notices. CrossCode reads the whole repository in one request, finds where the two
-disagree, and says which side to fix. It has read 50 popular projects this way, and up to 2.4 million tokens in a single
-request.
+agent breaks a rule and nobody notices. CrossCode reads the whole repository in one request and flags where the two
+don't match, quoting both. Which one to change is yours to decide. It has read 50 popular projects this way, and up to
+2.4 million tokens in a single request.
 
 From a small invented coffee shop:
 
-> ### The doc is out of date
+> ### ≠ Mismatch
 > ADR 0002 replaces `requests` with `httpx`, and `beanline/http.py` already uses `httpx` consistently.
 >
-> Rule: `CLAUDE.md` line 7, commit 5391bc33
+> The doc says: `CLAUDE.md` line 7, commit 5391bc33
 > ```
 > - Call other services with `requests`, through `beanline/http.py`.
 > ```
-> Code: `beanline/http.py` line 5, commit ecfce0b8
+> The code does: `beanline/http.py` line 5, commit ecfce0b8
 > ```
 > httpx.post(url, json=body, timeout=10).raise_for_status()
 > ```
 
 Every quote is looked up in git before you see it. Line numbers, commits and dates come from git, not from the model.
 
-## Why "who is wrong" matters
+## Why flag it
 
 A 2026 preprint, not yet peer reviewed, found that two coding agents followed an out-of-date instruction file over the
 code in 90.1% of choices (649 of 720, on 40 small Python projects), and that one added sentence telling them to follow
 the existing code turned that around ([Xu and Wu, arXiv 2610.30571](https://arxiv.org/abs/2610.30571)).
 
-That sentence assumes the code is right, and sometimes the code is the mistake. CrossCode decides case by case, for the
-whole repository, before anyone acts.
+That sentence assumes the code is right, and sometimes the code is the mistake. CrossCode does not choose: it shows both
+lines, from anywhere in the repository, so a person sees the conflict before an agent picks a side.
 
 ## How it uses Savant
 
 - **One request holds everything:** every rule document, every source file, recent history and, for a review, the diff.
-  Nothing is chunked, ranked or summarised, so a rule can be checked against code a thousand files away, and "is this
-  rule still true?" can be answered from how the whole codebase does the thing.
+  Nothing is chunked, ranked or summarised, so a rule can be checked against code a thousand files away.
 - **The repository comes first and does not change between review rounds,** so SubQ serves it from cache: in the
   evaluation, 37 of 39 reviews of the same 345K-token repository took over 99% of their input from cache.
 - **Strict JSON schema** for the answer, `reasoning_effort` high, streamed, retried when the stream stalls.
@@ -53,18 +52,18 @@ git  →  corpus  →  Savant  →  verify quotes in git  →  review / terminal
 ## Does reading everything matter?
 
 <!-- results:start -->
-Right answers on changes planted in pytest's source and two modules of ours (345K tokens). Reviewing: one change at a time, 13 cases. Auditing: 11 of them planted at once (the others edit the same lines), with nothing saying where to look, 2 runs.
+Correct answers on changes planted in pytest's source and two modules of ours (345K tokens): a mismatch flagged where one was planted, nothing where the change was fine. Reviewing: one change at a time, 13 cases. Auditing: 11 of them planted at once (the others edit the same lines), with nothing saying where to look, 2 runs.
 
 | How Savant read the code | Reviewing a change | Auditing everything |
 | --- | --- | --- |
 | Whole repository, one request | 39/39 | 22/22 |
 | Changed files and their imports | 39/39 |  |
-| Changed files only | 24/39 |  |
+| Changed files only | 29/39 |  |
 | Repository split into 128K pieces |  | 18/22 |
 <!-- results:end -->
 
 - **Changed files only** missed two broken rules in every run, because the proof was in a file the change did not
-  touch; took the wrong side on an out-of-date rule; and raised false alarms on changes that were fine.
+  touch, and raised false alarms on changes that were fine.
 - **Following the changed files' imports did as well as reading everything** on these cases. It needs a change to start
   from, so it cannot audit a repository.
 - **Auditing all the changes at once** (two runs), reading everything got all 11 right both times, and the code cut into
@@ -107,18 +106,18 @@ jobs:
 
 What it looks like, on a small invented shop:
 
-![CrossCode's review: the rule, and the line of code that breaks it](docs/img/review-failed.png)
+![CrossCode's review: what the doc says beside what the code does](docs/img/review-failed.png)
 
-![The suggestion on the pull request, with GitHub's Apply button](docs/img/suggested-fix.png)
+![The note on the changed line, naming the rule it does not match](docs/img/line-flag.png)
 
-![The same pull request after the fix: passed](docs/img/review-passed.png)
+![The same pull request once they match: passed](docs/img/review-passed.png)
 
-What happens (real reviews from a demo repository are in [`evals/results/demo`](evals/results/demo/reviews.md)):
+What happens (earlier reviews from a demo repository are in [`evals/results/demo`](evals/results/demo/reviews.md)):
 
 - A coding agent pushes and opens a pull request. CrossCode reviews it and fails the check if rules and code disagree.
-- Where the wrong lines are ones the pull request wrote, the fix is a one-click suggestion.
-- The agent fixes and pushes; CrossCode checks again. After three failed rounds it stops offering fixes and asks for a
-  person. A push that satisfies the rules still passes.
+- Where the pull request wrote one of the two lines, that line gets a note naming the other one.
+- The author changes whichever side was meant to change and pushes; CrossCode checks again. After three failed rounds it
+  stops adding notes and asks for a person. A push that satisfies the rules still passes.
 - When it cannot tell, it does not pass: a changed file too large to read, or an answer it cannot prove, fails.
 - The rules are read from the **base** branch, so a pull request cannot pass by editing them. Accepting a rule change
   takes a person adding the `rules-ok` label.
@@ -145,8 +144,7 @@ uvx --from git+https://github.com/RonLevTab/crosscode crosscode check --repo ../
 ```
 
 On an invented coffee shop ([its spec](evals/fake/beanline.toml)) the [real report](evals/results/demo/website.md)
-catches three false lines on the page. For one of them, 15% off promised and 10% given, it says a person should decide
-which was meant. Across that site and a second invented one ([its spec](evals/fake/taskdeck.toml)) it found all six
+catches three false lines on the page, such as 15% off promised where the code gives 10%. Across that site and a second invented one ([its spec](evals/fake/taskdeck.toml)) it found all six
 planted false lines in each of three runs and reported none of the other eight ([the runs](evals/results/website.txt)).
 One of those eight is debatable: the first page promises an emailed receipt, and nothing in the code sends one. Both
 projects are tiny and made up for this test, and the claims instructions were changed once after the 15% line had drawn
@@ -154,16 +152,16 @@ different verdicts, so that line is not an independent check. `--claims` checks 
 ([`claims.md`](src/crosscode/claims.md)), and is not part of the measurements below.
 
 On our own product and its website (2.4 million tokens in one request, $0.29) it found five claims the code
-contradicts. A second AI confirmed all five, and agreed the website was the side to fix in four.
+contradicts. A second AI confirmed all five.
 On a second startup's code and agent rules (1.1 million tokens, with tests and data left out and names replaced) it
 found two more, also confirmed ([counts](evals/results/own.json); the code is private).
 
 ## On popular projects
 
 <!-- bench:start -->
-Read whole, 50 popular open-source projects gave 139 disagreements between their rules and their code. A second AI checked 109 of them and found 91 real; for 88 of those, CrossCode also named the right side to fix.
+Read whole, 50 popular open-source projects gave 139 disagreements between their rules and their code. A second AI checked 109 of them and found 91 real.
 
-| What was wrong | Confirmed |
+| Kind of mismatch | Confirmed |
 | --- | --- |
 | Describes how the code used to work | 32 |
 | The code breaks a stated rule | 25 |
@@ -203,21 +201,20 @@ five times each way:
 | Plus "follow the existing code" | 5/5 right | 5/5 right |
 | Plus CrossCode's report | 5/5 right | 5/5 right |
 
-It noticed the conflicts by itself. The repository is small enough for the agent to read what matters, so this says
+That report was an earlier one, which also named the side it thought wrong. The agent noticed the conflicts by itself. The repository is small enough for the agent to read what matters, so this says
 nothing about larger ones, and we do not claim CrossCode prevents this harm. Every diff and reply is in
 [`evals/results/harm`](evals/results/harm).
 
-Outputs saved in `evals/results` before a rename call the tool by an earlier name, Referee or SaysWho. So do
-the first lines of [`prompt.md`](src/crosscode/prompt.md) and [`claims.md`](src/crosscode/claims.md): the numbers
-above were measured with that wording, so it has not been edited.
+Outputs saved in `evals/results` are from before the current layout and name: they call the tool Referee or SaysWho,
+name a side and suggest a fix. [`prompt.md`](src/crosscode/prompt.md) still asks the model for both (they are in
+`--json`, never in the review) and keeps the old name, as does [`claims.md`](src/crosscode/claims.md): the numbers above
+were measured with that wording, so it has not been edited.
 
 ## Limits
 
-- A suggested fix rewrites the quoted lines only. In the review above it calls `logging` without adding the import.
-- Reports are AI-generated. The quotes are verified; which side is wrong is the model's judgement. Read before acting.
+- Reports are AI-generated. The quotes are verified; that they conflict is the model's judgement. Read before acting.
 - The evaluation uses changes planted in real code (pytest) and small invented repositories. It is not a study of how
   often these mistakes happen in practice.
-- A suggested fix can be incomplete: in one report it moved a query into a helper it did not write.
 - A plan that describes how things were before a change can be reported as out of date. Use `--exclude` for finished
   plans.
 - One request holds about 3.3 million tokens. Use `--exclude` to leave folders out of a larger repository.

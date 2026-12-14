@@ -44,13 +44,13 @@ def review_pull_request(args: argparse.Namespace) -> int:
     if args.claims:
         raise ValueError("--claims checks whole repositories, not pull requests")
     report = check(args.repo, pr.base, pr.head, effort=args.effort, accept_rules=pr.accept_rules, exclude=args.exclude)
-    body = markdown(report)
+    body = markdown(report, columns=True)
     # Past the limit the check still runs, so a person can get it green; the fix loop is what stops.
     spent = not report.passed and github.failed_rounds(pr) >= github.MAX_ROUNDS
     if spent:
         body += f"\n**More than {github.MAX_ROUNDS} failed rounds. Agents stop here; a person should take it.**\n"
     print(body)
-    github.post_review(pr, body, [] if spent else github.suggestions(args.repo, pr, report.findings))
+    github.post_review(pr, body, [] if spent else github.flags(args.repo, pr, report.findings))
     return 0 if report.passed else 1
 
 

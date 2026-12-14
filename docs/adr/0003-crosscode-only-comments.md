@@ -1,5 +1,5 @@
 # 3. CrossCode comments; it never changes code
 
-Decision: CrossCode posts a review, with one-click suggestions where GitHub can apply them, and sets the check's result.
-It does not commit, push, merge or run anything from the repository. The agent or person that opened the change acts on
-the review. After three failed rounds it asks for a person.
+Decision: CrossCode posts a review that shows where the two sides do not match, notes it on the changed line, and sets
+the check's result. It does not say which side to change: the person who knows what was meant decides. It does not
+commit, push, merge or run anything from the repository. After three failed rounds it asks for a person.

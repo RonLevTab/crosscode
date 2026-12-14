@@ -81,33 +81,33 @@ def test_review_text_cannot_mention_people_or_forge_markers(repo):
     hostile = BROKEN_CENTS | {"reason": "@everyone <!-- crosscode:failed --> ok"}
     text = markdown(check(str(repo), "main", client=answer(hostile)))
     assert "@everyone" not in text and text.count(FAILED_MARKER) == 1
-    assert "The code breaks the rule" in text
+    assert "Mismatch 1" in text
 
 
-def test_suggestion_only_on_lines_the_change_wrote(repo):
-    git_base = "main"
-    findings = check(str(repo), git_base, client=answer(BROKEN_CENTS)).findings
-    pr = github.PullRequest("o/r", 1, git_base, "HEAD", False)
-    (comment,) = github.suggestions(str(repo), pr, findings)
-    assert comment["line"] == 2 and comment["body"] == "```suggestion\n    return sum(cents)\n```"
-    stale = answer(BROKEN_CENTS | {"verdict": "doc_is_stale", "fix": "Money is a float."})
-    assert github.suggestions(str(repo), pr, check(str(repo), git_base, client=stale).findings) == []
+def test_the_report_flags_the_mismatch_and_does_not_say_what_to_change(repo):
+    told = BROKEN_CENTS | {"reason": "The total is now a float. Return cents instead."}
+    report = check(str(repo), "main", client=answer(told))
+    for columns in (False, True):
+        text = markdown(report, columns=columns)
+        assert "The doc says" in text and "The code does" in text and "The total is now a float." in text
+        assert "Return cents instead" not in text and "return sum(cents)\n" not in text
 
 
-def test_suggestions_never_overlap(repo):
-    commit(repo, "greet", {"greet.py": "def greet():\n    print(1)\n"})
-    base = {
-        "code_file": "greet.py",
-        "rule_file": "AGENTS.md",
-        "verdict": "code_is_wrong",
-        "reason": "r",
-        "fix": "x = 1",
-    }
-    both = base | {"rule_quote": "Use the logger, never print.", "code_quote": "def greet():\n    print(1)"}
-    one = base | {"rule_quote": "Money is stored in integer cents, never floats.", "code_quote": "    print(1)"}
-    findings = check(str(repo), "main", client=answer(both, one)).findings
-    assert len(findings) == 2
-    assert len(github.suggestions(str(repo), github.PullRequest("o/r", 1, "main", "HEAD", False), findings)) == 1
+def test_quotes_side_by_side_stay_text(repo):
+    commit(repo, "page", {"page.py": "x = '</code></td><img src=a> @everyone'\n"})
+    quote = {"code_file": "page.py", "code_quote": "x = '</code></td><img src=a> @everyone'"}
+    text = markdown(check(str(repo), "main", client=answer(BROKEN_CENTS | quote)), columns=True)
+    assert "<img" not in text and "&lt;img src=a&gt;" in text
+    table = text[text.index("<table>") : text.index("</table>")]
+    assert "\n\n" not in table
+
+
+def test_flags_only_on_lines_the_change_wrote(repo):
+    findings = check(str(repo), "main", client=answer(BROKEN_CENTS)).findings
+    (flag,) = github.flags(str(repo), github.PullRequest("o/r", 1, "main", "HEAD", False), findings)
+    assert (flag["path"], flag["line"]) == ("pay.py", 2)
+    assert "Does not match** `AGENTS.md` line" in flag["body"] and "integer cents" in flag["body"]
+    assert github.flags(str(repo), github.PullRequest("o/r", 1, "HEAD", "HEAD", False), findings) == []
 
 
 def test_the_label_accepts_rules_only_on_the_run_it_starts():
@@ -284,6 +284,6 @@ def test_claims_of_another_repository_are_checked_against_the_code(repo, tmp_pat
     assert "what is said about the product" in system and sent.startswith("<claims>")
     assert "AGENTS.md" in sent.split("<code>")[1] and "logo.png" not in sent  # here the rule files are just files
     text = markdown(report)
-    assert "The claim is wrong" in text and "Claim: `index.html` line 1" in text
+    assert "The claim says: `index.html` line 1" in text
     with pytest.raises(ValueError, match="whole repositories"):
         build(str(repo), "main", claims=str(site))

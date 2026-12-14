@@ -1,7 +1,7 @@
 [project]
 name = "crosscode"
 version = "0.1.0"
-description = "Your coding agent's rules against your code: who is wrong, with proof. Built on SubQ Savant."
+description = "Your coding agent's rules against your code: every mismatch, with proof. Built on SubQ Savant."
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.11"

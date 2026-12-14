@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CrossCode: your coding agent's rules against your code</title>
-<meta name="description" content="Reads a whole repository in one request, finds where code and agent rules disagree, and says which side to fix.">
+<meta name="description" content="Reads a whole repository in one request, flags where code and agent rules don't match.">
 <style>
   :root { --bg:#faf9f6; --ink:#1a1a1a; --dim:#5f5c55; --line:#dedbd2; --card:#fff; --mark:#0b6e4f; --bad:#a63a2b; }
   @media (prefers-color-scheme: dark) {
@@ -35,22 +35,22 @@
 <body>
 <main>
   <h1>CrossCode</h1>
-  <p class="lead">Your CLAUDE.md says one thing. Your code does another. CrossCode says which one to fix.</p>
-  <p>Your coding agent's rules against your code: who is wrong, with proof. Built on SubQ Savant. It also checks what
+  <p class="lead">Your CLAUDE.md says one thing. Your code does another. CrossCode flags where they don't match.</p>
+  <p>Your coding agent's rules against your code: every mismatch, with proof. Built on SubQ Savant. It also checks what
   your website or docs say against the code.</p>
   <p>Coding agents obey <code>CLAUDE.md</code>, <code>AGENTS.md</code>, ADRs and memory files. Code moves and those
   files don't, or an agent breaks a rule and nobody notices. CrossCode reads the whole repository in one request, finds
-  where the two disagree, and says which side to fix.
+  where the two don't match, quoting both.
   <a href="https://github.com/RonLevTab/crosscode">Code on GitHub</a>.</p>
 
   <p>From a small invented coffee shop:</p>
   <div class="card">
-    <h3>The doc is out of date</h3>
+    <h3>&ne; Mismatch</h3>
     <p>ADR 0002 replaces <code>requests</code> with <code>httpx</code>, and <code>beanline/http.py</code> already uses
     <code>httpx</code> consistently.</p>
-    <p class="where">Rule: <code>CLAUDE.md</code> line 7</p>
+    <p class="where">The doc says: <code>CLAUDE.md</code> line 7</p>
     <pre>- Call other services with `requests`, through `beanline/http.py`.</pre>
-    <p class="where">Code: <code>beanline/http.py</code> line 5</p>
+    <p class="where">The code does: <code>beanline/http.py</code> line 5</p>
     <pre>httpx.post(url, json=body, timeout=10).raise_for_status()</pre>
   </div>
 
@@ -60,32 +60,32 @@
   from how the whole codebase does the thing. Each quote is then looked up in git; line numbers and commits come from
   git, and an answer that cannot be proven is dropped.</p>
 <!-- example:start -->
-<p>One from the evaluation. The change looks harmless; what makes it wrong is declared in another file.</p>
-<div class="card"><h3>The code breaks the rule</h3><p>AGENTS.md says &quot;Do not use anything that <code>_pytest/deprecated.py</code> marks as deprecated.&quot; The added line calls <code>FixtureDef.has_location</code>, which is backed by <code>FIXTUREDEF_HAS_LOCATION_DEPRECATED</code> and emits a deprecation warning on every --setup-show run.</p><p class="where">Rule: <code>AGENTS.md</code> line 12</p><pre>Do not use anything that `_pytest/deprecated.py` marks as deprecated.</pre><p class="where">Code: <code>src/_pytest/setuponly.py</code> line 38</p><pre>if request.config.option.setupshow and fixturedef.has_location:</pre></div>
+<p>One from the evaluation. The change looks harmless; what it clashes with is declared in another file.</p>
+<div class="card"><h3>&ne; Mismatch</h3><p>AGENTS.md says &quot;Do not use anything that <code>_pytest/deprecated.py</code> marks as deprecated.&quot; The added line calls <code>FixtureDef.has_location</code>, which is backed by <code>FIXTUREDEF_HAS_LOCATION_DEPRECATED</code> and emits a deprecation warning on every --setup-show run.</p><p class="where">The doc says: <code>AGENTS.md</code> line 12</p><pre>Do not use anything that `_pytest/deprecated.py` marks as deprecated.</pre><p class="where">The code does: <code>src/_pytest/setuponly.py</code> line 38</p><pre>if request.config.option.setupshow and fixturedef.has_location:</pre></div>
 <!-- example:end -->
 
   <h2>On popular projects</h2>
 <!-- bench:start -->
-<p>Read whole, 50 popular open-source projects gave 139 disagreements between their rules and their code. A second AI checked 109 of them and found 91 real; for 88 of those, CrossCode also named the right side to fix.</p>
-<div class="scroll"><table><thead><tr><th>What was wrong</th><th>Confirmed</th></tr></thead><tbody><tr><td>Describes how the code used to work</td><td>32</td></tr><tr><td>The code breaks a stated rule</td><td>25</td></tr><tr><td>Names a file, command or function that isn&#x27;t there</td><td>15</td></tr><tr><td>Counts, versions or limits are out of date</td><td>11</td></tr><tr><td>Something else</td><td>8</td></tr></tbody></table></div>
+<p>Read whole, 50 popular open-source projects gave 139 disagreements between their rules and their code. A second AI checked 109 of them and found 91 real.</p>
+<div class="scroll"><table><thead><tr><th>Kind of mismatch</th><th>Confirmed</th></tr></thead><tbody><tr><td>Describes how the code used to work</td><td>32</td></tr><tr><td>The code breaks a stated rule</td><td>25</td></tr><tr><td>Names a file, command or function that isn&#x27;t there</td><td>15</td></tr><tr><td>Counts, versions or limits are out of date</td><td>11</td></tr><tr><td>Something else</td><td>8</td></tr></tbody></table></div>
 <!-- bench:end -->
   <p>We also checked 58 other entries in this contest, each one's README against its own code. A second AI checked 84 of
   the mismatches CrossCode reported and found 63 real. No names are published.</p>
 
   <h2>Does reading everything matter?</h2>
 <!-- results:start -->
-<p>Right answers on changes planted in pytest&#x27;s source and two modules of ours (345K tokens). Reviewing: one change at a time, 13 cases. Auditing: 11 of them planted at once (the others edit the same lines), with nothing saying where to look, 2 runs.</p>
-<div class="scroll"><table><thead><tr><th>How Savant read the code</th><th>Reviewing a change</th><th>Auditing everything</th></tr></thead><tbody><tr><td>Whole repository, one request</td><td>39/39</td><td>22/22</td></tr><tr><td>Changed files and their imports</td><td>39/39</td><td></td></tr><tr><td>Changed files only</td><td>24/39</td><td></td></tr><tr><td>Repository split into 128K pieces</td><td></td><td>18/22</td></tr></tbody></table></div>
+<p>Correct answers on changes planted in pytest&#x27;s source and two modules of ours (345K tokens): a mismatch flagged where one was planted, nothing where the change was fine. Reviewing: one change at a time, 13 cases. Auditing: 11 of them planted at once (the others edit the same lines), with nothing saying where to look, 2 runs.</p>
+<div class="scroll"><table><thead><tr><th>How Savant read the code</th><th>Reviewing a change</th><th>Auditing everything</th></tr></thead><tbody><tr><td>Whole repository, one request</td><td>39/39</td><td>22/22</td></tr><tr><td>Changed files and their imports</td><td>39/39</td><td></td></tr><tr><td>Changed files only</td><td>29/39</td><td></td></tr><tr><td>Repository split into 128K pieces</td><td></td><td>18/22</td></tr></tbody></table></div>
 <!-- results:end -->
 
   <h2>What a coding agent does about it</h2>
   <p>A 2026 preprint, not yet peer reviewed, found two agents followed an out-of-date instruction file over the code in
   90.1% of choices (<a href="https://arxiv.org/abs/2610.30571">arXiv 2610.30571</a>). We tried to reproduce that on a
   small invented service with headless Claude Sonnet and could not: it was right in all 30 runs, with or without
-  CrossCode. So we do not claim CrossCode prevents that harm.</p>
+  an earlier CrossCode report. So we do not claim CrossCode prevents that harm.</p>
 
   <h2>On every pull request</h2>
-  <p>A coding agent pushes, CrossCode reviews and fails the check, the agent fixes and pushes again. The rules are read
+  <p>A coding agent pushes, CrossCode notes the changed line and fails the check, the agent changes it and pushes again. The rules are read
   from the base branch, so a pull request cannot pass by editing them. After three failed rounds a person takes over.</p>
   <pre>- uses: actions/checkout@v7
   with:
@@ -98,7 +98,7 @@
   <h2>Your website and docs, too</h2>
   <p>What you say about a product goes stale the same way. Point <code>--claims</code> at the repository of your website
   or docs and both go in one request. On an invented coffee shop, the page promised 15% off while the code gave 10%:
-  CrossCode quoted both and said a person should decide. Across two small invented projects it found all six planted false
+  CrossCode quoted both. Across two small invented projects it found all six planted false
   lines in each of three runs; a promised email receipt that nothing sends went unreported. This part is not in the measurements above.</p>
   <p>On our own product and its website, 2.4 million tokens in one request, it found five claims the code contradicts.
   A second AI confirmed all five. On a second startup's code and agent rules, 1.1 million tokens with tests and data
@@ -107,7 +107,7 @@
 
   <h2>Limits</h2>
   <ul>
-    <li>Reports are AI-generated. Quotes are verified; which side is wrong is the model's judgement.</li>
+    <li>Reports are AI-generated. Quotes are verified; that the two conflict is the model's judgement.</li>
     <li>The measurements use changes planted in real code and small invented repositories.</li>
     <li>Your code is sent to SubQ's API. Files named like secrets and lockfiles are not; contents are not scanned.</li>
     <li>Someone who can edit the workflow or add labels can get round the check. Branch protection is the real lock.</li>

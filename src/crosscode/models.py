@@ -5,15 +5,7 @@ from __future__ import annotations
 from dataclasses import asdict, dataclass, field
 from typing import Any
 
-VERDICTS = {
-    "code_is_wrong": "The code breaks the rule",
-    "doc_is_stale": "The doc is out of date",
-    "unsure": "Unclear: a person should decide",
-}
-CLAIM_VERDICTS = VERDICTS | {
-    "code_is_wrong": "The code does not do what is claimed",
-    "doc_is_stale": "The claim is wrong",
-}
+VERDICTS = ("code_is_wrong", "doc_is_stale", "unsure")  # asked and scored, never shown
 USD_PER_M = {"input": 0.10, "cached": 0.01, "output": 0.50}  # SubQ list price for Savant
 
 
@@ -33,10 +25,6 @@ class Finding:
     verdict: str
     reason: str
     fix: str = ""
-
-    @property
-    def wrong_side(self) -> Quote | None:
-        return {"code_is_wrong": self.code, "doc_is_stale": self.rule}.get(self.verdict)
 
 
 @dataclass(frozen=True)

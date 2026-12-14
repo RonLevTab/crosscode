@@ -14,7 +14,7 @@ from pathlib import Path
 
 from crosscode.corpus import git_text, literal, read_files
 from crosscode.models import Finding
-from crosscode.report import FAILED_MARKER, MARKER
+from crosscode.report import FAILED_MARKER, MARKER, code_name, fence
 
 MAX_ROUNDS = 3
 ACCEPT_LABEL = "rules-ok"
@@ -78,28 +78,24 @@ def added_lines(root: str, base: str, head: str, path: str) -> set[int]:
     return {line for start, count in hunks for line in range(int(start), int(start) + int(count or 1))}
 
 
-def suggestions(root: str, pr: PullRequest, findings: list[Finding]) -> list[dict]:
-    """One-click fixes, only where GitHub can apply them: the wrong lines are ones this change wrote."""
+def flags(root: str, pr: PullRequest, findings: list[Finding]) -> list[dict]:
+    """A note on the line itself, where this change wrote one side of a mismatch."""
     comments = []
-    taken: set[tuple[str, int]] = set()  # GitHub cannot apply two suggestions to one line
     for finding in findings:
-        side = finding.wrong_side
-        if not side or not finding.fix:
-            continue
-        first, last = side.line, side.line + side.text.count("\n")
-        span = set(range(first, last + 1))
-        if not span <= added_lines(root, pr.base, pr.head, side.path) or taken & {(side.path, n) for n in span}:
-            continue
-        lines = read_files(root, pr.head, [side.path]).get(side.path, "").split("\n")[first - 1 : last]
-        current_text = "\n".join(lines)
-        if side.text.strip() not in current_text:
-            continue
-        fixed = current_text.replace(side.text.strip(), finding.fix.strip(), 1)
-        comment = {"path": side.path, "line": last, "side": "RIGHT", "body": f"```suggestion\n{fixed}\n```"}
-        if last > first:
-            comment |= {"start_line": first, "start_side": "RIGHT"}
-        comments.append(comment)
-        taken |= {(side.path, n) for n in span}
+        for here, there in ((finding.code, finding.rule), (finding.rule, finding.code)):
+            first, last = here.line, here.line + here.text.count("\n")
+            if not set(range(first, last + 1)) <= added_lines(root, pr.base, pr.head, here.path):
+                continue
+            # Rules are quoted from the base branch: a line number only counts if the head has the same words there.
+            lines = read_files(root, pr.head, [here.path]).get(here.path, "").split("\n")[first - 1 : last]
+            if here.text.strip() not in "\n".join(lines):
+                continue
+            body = f"**≠ Does not match** {code_name(there.path)} line {there.line}:\n\n{fence(there.text)}"
+            comment = {"path": here.path, "line": last, "side": "RIGHT", "body": body}
+            if last > first:
+                comment |= {"start_line": first, "start_side": "RIGHT"}
+            comments.append(comment)
+            break
     return comments
 
 
@@ -110,4 +106,4 @@ def post_review(pr: PullRequest, body: str, comments: list[dict] | None = None) 
     except subprocess.CalledProcessError:
         if not comments:
             raise
-        gh(f"{pr.api}/reviews", payload=payload | {"comments": []})  # the verdict matters more than the buttons
+        gh(f"{pr.api}/reviews", payload=payload | {"comments": []})  # the result matters more than the notes

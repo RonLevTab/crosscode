@@ -140,6 +140,11 @@ def score(case: dict, findings: list[dict], cases: Sequence[dict] = ()) -> str:
     return "right" if any(f["verdict"] == case["expect"] for f in about) else "wrong side"
 
 
+def correct(outcome: str) -> bool:
+    """Flagged where a mismatch was planted, silent where the change was fine. The side it named does not count."""
+    return outcome not in ("missed", "false alarm")
+
+
 def clock(text: str) -> datetime:
     """The next time the clock reads ``HH:MM``."""
     at = datetime.combine(datetime.now().date(), datetime.strptime(text, "%H:%M").time())
@@ -190,7 +195,7 @@ def reviews(root: Path, cases: list[dict], opts: argparse.Namespace) -> None:
     for arm in opts.arms:
         outcomes = [o for (_, a), found in table.items() if a == arm for o in found]
         cost = sum(r["cost_usd"] for job, r in zip(jobs, reports, strict=True) if job[1] == arm)
-        good = sum(o in ("right", "ok") for o in outcomes)
+        good = sum(map(correct, outcomes))
         print(f"{arm}: {good}/{len(outcomes)} correct, ${cost:.2f}")
 
 
@@ -212,7 +217,7 @@ def audit(root: Path, cases: list[dict], opts: argparse.Namespace) -> None:
         cells = [", ".join(score(case, found, planted) for found, _ in results[arm]) for arm in ("whole", "chunked")]
         print(f"{case['name']:28}{cells[0]:30}{cells[1]}")
     for arm, runs in results.items():
-        good = sum(score(case, found, planted) in ("right", "ok") for found, _ in runs for case in planted)
+        good = sum(correct(score(case, found, planted)) for found, _ in runs for case in planted)
         findings = ", ".join(str(len(found)) for found, _ in runs)
         print(
             f"{arm}: {good}/{len(planted) * len(runs)} correct, findings per run: {findings}, "

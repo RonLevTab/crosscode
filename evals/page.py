@@ -11,7 +11,9 @@ from pathlib import Path
 from textwrap import dedent
 
 from bench import KINDS
-from run import ARMS, SUITE, build_repo, chunks, merged, plant_all, score
+from run import ARMS, SUITE, build_repo, chunks, correct, merged, plant_all, score
+
+from crosscode.report import gist
 
 ROOT = Path(__file__).parent.parent
 RESULTS = ROOT / "evals/results"
@@ -28,9 +30,9 @@ def load(path: Path) -> dict:
 
 
 def right(cases: list[dict], findings: list[list[dict]]) -> str:
-    """Right answers out of all asked, or nothing when this was not run."""
+    """Correct answers out of all asked, or nothing when this was not run."""
     outcomes = [score(case, found, cases) for case, found in zip(cases, findings, strict=True)]
-    return f"{sum(o in ('right', 'ok') for o in outcomes)}/{len(outcomes)}" if outcomes else ""
+    return f"{sum(map(correct, outcomes))}/{len(outcomes)}" if outcomes else ""
 
 
 def review_count(folder: Path, cases: list[dict], arm: str) -> str:
@@ -83,10 +85,9 @@ def benchmark(bench: dict) -> tuple[str, list[list[list[str]]]]:
     whole, compared = bench["whole"], bench["compared"]
     note = (
         f"Read whole, {whole['projects']} popular open-source projects gave {whole['reported']} disagreements between "
-        f"their rules and their code. A second AI checked {whole['checked']} of them and found {whole['real']} real; "
-        f"for {whole['side_right']} of those, CrossCode also named the right side to fix."
+        f"their rules and their code. A second AI checked {whole['checked']} of them and found {whole['real']} real."
     )
-    tables = [[["What was wrong", "Confirmed"], *[[KINDS[kind], str(n)] for kind, n in bench["kinds"].items()]]]
+    tables = [[["Kind of mismatch", "Confirmed"], *[[KINDS[kind], str(n)] for kind, n in bench["kinds"].items()]]]
     if compared["projects"] >= 10:  # fewer is too few to compare
         ways = [compared["whole"], compared["pieces"]]
         tables.append(
@@ -118,12 +119,12 @@ def example(folder: Path) -> str:
             rule, code = found["rule"], found["code"]
             if "has_location" in code["text"]:
                 return (
-                    "<p>One from the evaluation. The change looks harmless; what makes it wrong is declared in "
+                    "<p>One from the evaluation. The change looks harmless; what it clashes with is declared in "
                     "another file.</p>\n"
-                    f'<div class="card"><h3>The code breaks the rule</h3><p>{prose(found["reason"])}</p>'
-                    f'<p class="where">Rule: <code>{escape(rule["path"])}</code> line {rule["line"]}</p>'
+                    f'<div class="card"><h3>&ne; Mismatch</h3><p>{prose(gist(found["reason"]))}</p>'
+                    f'<p class="where">The doc says: <code>{escape(rule["path"])}</code> line {rule["line"]}</p>'
                     f"<pre>{escape(rule['text'])}</pre>"
-                    f'<p class="where">Code: <code>{escape(code["path"])}</code> line {code["line"]}</p>'
+                    f'<p class="where">The code does: <code>{escape(code["path"])}</code> line {code["line"]}</p>'
                     f"<pre>{escape(dedent(code['text']))}</pre></div>"
                 )
     return ""
@@ -148,7 +149,8 @@ def main() -> None:
         raise SystemExit(f"no complete results in {final}")
     tokens = max(load(p)["usage"]["prompt"] for p in final.glob("*-whole-*.json"))
     note = (
-        f"Right answers on changes planted in pytest's source and two modules of ours ({tokens // 1000}K tokens). "
+        f"Correct answers on changes planted in pytest's source and two modules of ours ({tokens // 1000}K tokens): "
+        "a mismatch flagged where one was planted, nothing where the change was fine. "
         f"Reviewing: one change at a time, {len(cases)} cases."
     )
     if len(rows[0]) == 3:
