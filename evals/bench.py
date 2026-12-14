@@ -1,0 +1,241 @@
+"""SaysWho on popular open-source projects: each read whole in one request, and again cut into 128K pieces.
+
+Fixed before the first run:
+- Projects: GitHub's most-starred Python, TypeScript, Go and Rust repositories pushed since 1 October 2026, in order of
+  stars, keeping the first 50 that are MIT, Apache or BSD licensed, have an AGENTS.md, CLAUDE.md or similar, and are
+  150K to 600K tokens.
+- Both ways use the same model, effort and rules; the pieces each get every rule document.
+- Counting: one stale document line is one disagreement however many files show it; a rule broken in two files is two.
+- Checking: up to 4 disagreements per project and way, picked with seed 0, go to a second AI that is not told which way
+  found them.
+
+Steps: ``pick``, ``run``, ``review`` (writes what the checker reads), ``score``. Project names stay in ``runs/``.
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import random
+import subprocess
+import time
+from pathlib import Path
+
+from sayswho import check
+from sayswho.corpus import is_rule, is_skipped, list_files, read_files
+from sayswho.savant import SavantError, load_env
+
+OUT = Path("runs/bench")
+WANTED, LOW, HIGH, PIECE_TOKENS, PER_WAY = 50, 150_000, 600_000, 128_000, 4
+LICENCES = {"MIT", "Apache-2.0", "BSD-3-Clause", "BSD-2-Clause"}
+AGENT_FILES = {"agents.md", "claude.md", "gemini.md", "copilot-instructions.md"}
+WAYS = ("whole", "pieces")
+
+
+def api(path: str) -> dict | None:
+    for _ in range(4):
+        out = subprocess.run(["gh", "api", path], capture_output=True)
+        if out.returncode == 0:
+            return json.loads(out.stdout)
+        if b"rate limit" not in out.stderr.lower():
+            return None
+        time.sleep(65)
+    return None
+
+
+def qualify(name: str, repo: dict) -> dict | None:
+    if (repo.get("license") or {}).get("spdx_id") not in LICENCES or repo["size"] > 400_000:
+        return None
+    tree = api(f"repos/{name}/git/trees/{repo['default_branch']}?recursive=1")
+    if not tree or tree.get("truncated"):
+        return None
+    kept = [
+        (t["path"], t.get("size", 0))
+        for t in tree["tree"]
+        if t["type"] == "blob" and t["mode"].startswith("100") and not is_skipped(t["path"]) and t["size"] <= 400_000
+    ]
+    rules = [path for path, _ in kept if is_rule(path)]
+    tokens = sum(size for _, size in kept) // 4
+    if not any(path.rsplit("/", 1)[-1].lower() in AGENT_FILES for path in rules) or not LOW <= tokens <= HIGH:
+        return None
+    head = api(f"repos/{name}/commits/{repo['default_branch']}")
+    return {
+        "name": name,
+        "commit": head["sha"],
+        "licence": repo["license"]["spdx_id"],
+        "stars": repo["stargazers_count"],
+        "tokens": tokens,
+    }
+
+
+def pick() -> None:
+    repos: dict[str, dict] = {}
+    for language in ("Python", "TypeScript", "Go", "Rust"):
+        for page in range(1, 7):
+            query = f"language:{language}+stars:>2000+pushed:>2026-10-01+archived:false"
+            found = api(f"search/repositories?q={query}&sort=stars&per_page=100&page={page}") or {}
+            repos |= {repo["full_name"]: repo for repo in found.get("items", [])}
+            time.sleep(2)
+    picked: list[dict] = []
+    for name, repo in sorted(repos.items(), key=lambda item: -item[1]["stargazers_count"]):
+        if entry := qualify(name, repo):
+            picked.append(entry)
+            print(f"{len(picked):>2}. {name} | ~{entry['tokens']:,} tokens", flush=True)
+            (OUT / "repos.json").write_text(json.dumps(picked, indent=1), encoding="utf-8")
+        if len(picked) == WANTED:
+            break
+
+
+def projects() -> list[dict]:
+    return json.loads((OUT / "repos.json").read_text(encoding="utf-8"))
+
+
+def clone(entry: dict, folder: Path) -> str:
+    """The pinned commit and the history the request quotes. Nothing is checked out: SaysWho reads git objects."""
+    if not (folder / "HEAD-ready").exists():
+        url = f"https://github.com/{entry['name']}.git"
+        for command in (
+            ["init", "-q", str(folder)],
+            ["-C", str(folder), "fetch", "-q", "--depth", "200", url, entry["commit"]],
+            ["-C", str(folder), "update-ref", "HEAD", entry["commit"]],
+        ):
+            subprocess.run(["git", *command], check=True, capture_output=True)
+        (folder / "HEAD-ready").write_text("", encoding="utf-8")
+    return str(folder)
+
+
+def pieces(root: str) -> list[set[str]]:
+    """The code in path order, cut where a 128K-token window would end."""
+    texts = read_files(root, "HEAD", [p for p in list_files(root, "HEAD") if not is_rule(p)])
+    cut, size = [set()], 0
+    for path, text in texts.items():
+        if cut[-1] and size + len(text) // 4 > PIECE_TOKENS:
+            cut.append(set())
+            size = 0
+        cut[-1].add(path)
+        size += len(text) // 4
+    return cut
+
+
+def spent() -> float:
+    return sum(json.loads(p.read_text(encoding="utf-8"))["cost_usd"] for p in OUT.glob("answers/*.json"))
+
+
+def ask(saved: Path, root: str, budget: float, only: set[str] | None = None) -> None:
+    if saved.exists():
+        return
+    if spent() >= budget:
+        raise SystemExit(f"stopped: the benchmark has spent ${spent():.2f} of its ${budget:.2f}")
+    report = check(root, only=only)
+    saved.write_text(json.dumps(report.to_dict()), encoding="utf-8")
+    print(f"{saved.stem}: {report.usage.prompt:,} tokens, {len(report.findings)} found, {report.usage.seconds:.0f}s")
+
+
+def run(work: Path, budget: float) -> None:
+    (OUT / "answers").mkdir(parents=True, exist_ok=True)
+    for number, entry in enumerate(projects(), 1):
+        try:
+            root = clone(entry, work / f"{number:02}")
+            ask(OUT / f"answers/{number:02}-whole.json", root, budget)
+            for piece, only in enumerate(pieces(root), 1):
+                ask(OUT / f"answers/{number:02}-pieces{piece:02}.json", root, budget, only)
+            (OUT / f"answers/{number:02}.done").write_text(str(len(pieces(root))), encoding="utf-8")
+        except (SavantError, ValueError, subprocess.CalledProcessError) as error:
+            print(f"{number:02}: skipped, {type(error).__name__}: {str(error)[:200]}")
+        print(f"spent so far: ${spent():.2f}", flush=True)
+
+
+def key(finding: dict) -> tuple:
+    where = (finding["rule"]["path"], finding["rule"]["line"])
+    if finding["verdict"] == "doc_is_stale":
+        return where
+    return (*where, finding["code"]["path"], finding["code"]["line"])
+
+
+def found(number: int) -> dict[str, dict[tuple, dict]]:
+    """Each way's disagreements in one finished project."""
+    out: dict[str, dict[tuple, dict]] = {way: {} for way in WAYS}
+    count = int((OUT / f"answers/{number:02}.done").read_text(encoding="utf-8"))
+    files = {"whole": ["whole"], "pieces": [f"pieces{n:02}" for n in range(1, count + 1)]}
+    for way, names in files.items():
+        for name in names:
+            report = json.loads((OUT / f"answers/{number:02}-{name}.json").read_text(encoding="utf-8"))
+            for finding in report["findings"]:
+                out[way].setdefault(key(finding), finding)
+    return out
+
+
+def finished() -> list[int]:
+    return sorted(int(path.stem) for path in OUT.glob("answers/*.done"))
+
+
+def sample(number: int) -> dict[str, list[tuple]]:
+    picker = random.Random(f"0-{number}")
+    return {way: picker.sample(sorted(all_), min(PER_WAY, len(all_))) for way, all_ in found(number).items()}
+
+
+def identity(finding_key: tuple) -> str:
+    return hashlib.sha256(repr(finding_key).encode()).hexdigest()[:10]
+
+
+def review() -> None:
+    """One file per project for the checker: the sampled disagreements of both ways, merged, shuffled, unlabelled."""
+    (OUT / "review").mkdir(parents=True, exist_ok=True)
+    total = 0
+    for number in finished():
+        everything, chosen = found(number), sample(number)
+        merged = {k: everything[way][k] for way in WAYS for k in chosen[way]}
+        items = [
+            {"id": identity(k), **{name: f[name] for name in ("rule", "code", "verdict", "reason")}}
+            for k, f in merged.items()
+        ]
+        random.Random(number).shuffle(items)
+        (OUT / f"review/{number:02}.json").write_text(json.dumps(items, indent=1), encoding="utf-8")
+        total += len(items)
+    print(f"{total} disagreements to check in {len(finished())} projects")
+
+
+def score() -> None:
+    """Counts per way. Verdicts come from ``runs/bench/verdicts/NN.json``: ``{id: {"verdict": "REAL"|...}}``."""
+    reported = dict.fromkeys(WAYS, 0)
+    checked = dict.fromkeys(WAYS, 0)
+    real = dict.fromkeys(WAYS, 0)
+    for number in finished():
+        everything, chosen = found(number), sample(number)
+        verdicts = json.loads((OUT / f"verdicts/{number:02}.json").read_text(encoding="utf-8"))
+        for way in WAYS:
+            reported[way] += len(everything[way])
+            checked[way] += len(chosen[way])
+            real[way] += sum(verdicts[identity(k)]["verdict"] == "REAL" for k in chosen[way])
+    result = {
+        "projects": len(finished()),
+        "reported": reported,
+        "checked": checked,
+        "real": real,
+        "cost_usd": round(spent(), 2),
+    }
+    print(json.dumps(result, indent=2))
+    Path("evals/results/bench.json").write_text(json.dumps(result, indent=2), encoding="utf-8")
+
+
+def main() -> None:
+    args = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    args.add_argument("step", choices=["pick", "run", "review", "score"])
+    args.add_argument("--work", type=Path, help="run: where to clone the projects")
+    args.add_argument("--budget", type=float, default=6.0, help="run: stop before spending more than this (USD)")
+    args.add_argument("--env-file", type=Path)
+    args.add_argument("--out", type=Path, default=OUT, help="where the list and answers live")
+    opts = args.parse_args()
+    globals()["OUT"] = opts.out
+    OUT.mkdir(parents=True, exist_ok=True)
+    if opts.env_file:
+        load_env(opts.env_file)
+    if opts.step == "run":
+        run(opts.work, opts.budget)
+    else:
+        {"pick": pick, "review": review, "score": score}[opts.step]()
+
+
+if __name__ == "__main__":
+    main()
