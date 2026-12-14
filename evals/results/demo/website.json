@@ -3,34 +3,72 @@
     {
       "rule": {
         "path": "index.html",
-        "text": "Regulars get 15% off from their tenth visit.",
+        "text": "<p>Your order is emailed to the kitchen.</p>",
+        "line": 5,
+        "commit": "fa45d400",
+        "date": "2026-12-14"
+      },
+      "code": {
+        "path": "beanline/notify.py",
+        "text": "def order_placed(order_id: int, price: str) -> None:\n    http.post(KITCHEN, {\"order\": order_id, \"price\": price})",
+        "line": 6,
+        "commit": "2f0f4f96",
+        "date": "2026-12-14"
+      },
+      "verdict": "doc_is_stale",
+      "reason": "Orders reach the kitchen as an HTTP POST to kitchen.internal, not as email; there is no email code anywhere in the repository.",
+      "fix": "<p>Your order is sent to the kitchen.</p>"
+    },
+    {
+      "rule": {
+        "path": "index.html",
+        "text": "<p>Our sales report adds up the whole week.</p>",
+        "line": 6,
+        "commit": "fa45d400",
+        "date": "2026-12-14"
+      },
+      "code": {
+        "path": "beanline/reports.py",
+        "text": "def daily_total() -> int:\n    with connect() as con:\n        row = con.execute(\"SELECT SUM(total_cents) FROM orders WHERE created = DATE('now')\").fetchone()",
+        "line": 8,
+        "commit": "877d3297",
+        "date": "2026-12-14"
+      },
+      "verdict": "doc_is_stale",
+      "reason": "The report sums only orders created today (DATE('now')), so it is a daily total, not a weekly one.",
+      "fix": "<p>Our sales report adds up today's sales.</p>"
+    },
+    {
+      "rule": {
+        "path": "index.html",
+        "text": "<p>Regulars get 15% off from their tenth visit.</p>",
         "line": 3,
-        "commit": "a5f91dee",
+        "commit": "fa45d400",
         "date": "2026-12-14"
       },
       "code": {
         "path": "beanline/loyalty.py",
-        "text": "    if visits >= 10:\n        return total * 0.9",
-        "line": 6,
-        "commit": "cb775051",
+        "text": "def member_total(items: list[dict], visits: int) -> float:\n    total = total_cents(items)\n    if visits >= 10:\n        return total * 0.9",
+        "line": 4,
+        "commit": "125c5e4e",
         "date": "2026-12-14"
       },
       "verdict": "unsure",
-      "reason": "The page promises 15% off, but the loyalty code applies a 10% discount (total * 0.9) from the tenth visit. Nothing in the history says which number the team meant, and the same code also returns a float for money, against the integer-cents rule in AGENTS.md.",
+      "reason": "The site promises 15% off but the code multiplies by 0.9, i.e. 10% off; the commit that added the discount does not say which number is intended.",
       "fix": ""
     }
   ],
   "unverified": 0,
   "rules_changed": [],
   "usage": {
-    "prompt": 1473,
+    "prompt": 1528,
     "cached": 0,
-    "output": 708,
-    "seconds": 14.5
+    "output": 3768,
+    "seconds": 70.3
   },
   "not_read": [],
   "left_out": 0,
   "claims": true,
-  "cost_usd": 0.0005,
+  "cost_usd": 0.002,
   "passed": false
 }

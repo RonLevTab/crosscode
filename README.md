@@ -87,11 +87,12 @@ SaysWho checks what it says against the code, both in one request:
 uvx --from git+https://github.com/RonLevTab/sayswho sayswho check --repo ../product --claims ../website
 ```
 
-On an invented coffee shop ([its spec](evals/fake/beanline.toml)) the
-[real report](evals/results/demo/website.md) says the page promises 15% off while the code gives 10%, and that a person
-should decide which was meant. With three false lines and four that hold up on that site, it found all three in each of
-three runs, with no false alarms ([the runs](evals/results/website.txt)). This checks whole repositories only, has its
-own instructions ([`claims.md`](src/sayswho/claims.md)), and is not part of the measurements below.
+On an invented coffee shop ([its spec](evals/fake/beanline.toml)) the [real report](evals/results/demo/website.md)
+catches three false lines on the page. For one of them, 15% off promised and 10% given, it says a person should decide
+which was meant. Across that site and a second invented one ([its spec](evals/fake/taskdeck.toml)), six lines are false
+and eight hold up: it found all six in each of three runs, with no false alarms ([the runs](evals/results/website.txt)).
+Both are tiny projects made up for this test. `--claims` checks whole repositories only, has its own instructions
+([`claims.md`](src/sayswho/claims.md)), and is not part of the measurements below.
 
 On our own product and its website (2.4 million tokens in one request, $0.29) it found five claims the code
 contradicts. A second AI confirmed all five, and agreed the website was the side to fix in four

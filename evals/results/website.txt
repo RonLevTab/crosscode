@@ -19,3 +19,24 @@ right                doc_is_stale   emailed to the kitchen
 right                doc_is_stale   whole week beanline/reports.py
 $0.0044, 160s, 0 unproven dropped
 
+=== taskdeck run 1
+taskdeck, its website:
+right                code_is_wrong  anyone else's src/routes/export.ts
+right                code_is_wrong  ISO 8601 
+right                doc_is_stale   Redux 
+$0.0013, 18s, 0 unproven dropped
+
+=== taskdeck run 2
+taskdeck, its website:
+right                code_is_wrong  anyone else's src/routes/export.ts
+right                code_is_wrong  ISO 8601 
+right                doc_is_stale   Redux 
+$0.0032, 86s, 0 unproven dropped
+
+=== taskdeck run 3
+taskdeck, its website:
+right                code_is_wrong  anyone else's src/routes/export.ts
+right                code_is_wrong  ISO 8601 
+right                doc_is_stale   Redux 
+$0.0023, 75s, 0 unproven dropped
+
