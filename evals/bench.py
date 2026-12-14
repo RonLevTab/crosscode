@@ -24,6 +24,7 @@ import random
 import subprocess
 import time
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from sayswho import check
@@ -140,30 +141,36 @@ def ask(saved: Path, root: str, budget: float, only: set[str] | None = None) -> 
     if spent() >= budget:
         raise SystemExit(f"stopped: the benchmark has spent ${spent():.2f} of its ${budget:.2f}")
     report = check(root, only=only)
-    saved.write_text(json.dumps(report.to_dict()), encoding="utf-8")
+    part = saved.with_suffix(".part")  # renamed when whole: another worker adds up the saved costs
+    part.write_text(json.dumps(report.to_dict()), encoding="utf-8")
+    part.replace(saved)
     print(f"{saved.stem}: {report.usage.prompt:,} tokens, {len(report.findings)} found, {report.usage.seconds:.0f}s")
 
 
-def run(work: Path, budget: float) -> None:
+def run(work: Path, budget: float, jobs: int) -> None:
     (OUT / "answers").mkdir(parents=True, exist_ok=True)
     order = sorted(enumerate(projects(), 1), key=lambda item: item[1]["tokens"] > LARGE)
-    for way in WAYS:
-        for number, entry in order:
-            whole = OUT / f"answers/{number:02}-whole.json"
-            if way == "pieces" and not whole.exists():
-                continue
-            try:
-                root = clone(entry, work / f"{number:02}")
-                if way == "whole":
-                    ask(whole, root, budget)
-                else:
-                    parts = pieces(root)
-                    for piece, only in enumerate(parts, 1):
-                        ask(OUT / f"answers/{number:02}-pieces{piece:02}.json", root, budget, only)
-                    (OUT / f"answers/{number:02}.done").write_text(str(len(parts)), encoding="utf-8")
-            except (SavantError, ValueError, subprocess.CalledProcessError) as error:
-                print(f"{number:02}: skipped {way}, {type(error).__name__}: {str(error)[:200]}")
-            print(f"spent so far: ${spent():.2f}", flush=True)
+
+    def one(way: str, number: int, entry: dict) -> None:
+        whole = OUT / f"answers/{number:02}-whole.json"
+        if way == "pieces" and not whole.exists():
+            return
+        try:
+            root = clone(entry, work / f"{number:02}")
+            if way == "whole":
+                ask(whole, root, budget)
+            else:
+                parts = pieces(root)
+                for piece, only in enumerate(parts, 1):
+                    ask(OUT / f"answers/{number:02}-pieces{piece:02}.json", root, budget, only)
+                (OUT / f"answers/{number:02}.done").write_text(str(len(parts)), encoding="utf-8")
+        except (SavantError, ValueError, subprocess.CalledProcessError) as error:
+            print(f"{number:02}: skipped {way}, {type(error).__name__}: {str(error)[:200]}")
+        print(f"spent so far: ${spent():.2f}", flush=True)
+
+    with ThreadPoolExecutor(jobs) as pool:
+        for way in WAYS:  # every project whole before any in pieces
+            list(pool.map(lambda item, way=way: one(way, *item), order))
 
 
 def key(finding: dict) -> tuple:
@@ -276,6 +283,7 @@ def main() -> None:
     args.add_argument("step", choices=["pick", "run", "review", "score"])
     args.add_argument("--work", type=Path, help="run: where to clone the projects")
     args.add_argument("--budget", type=float, default=6.0, help="run: stop before spending more than this (USD)")
+    args.add_argument("--jobs", type=int, default=1, help="run: projects asked about at the same time")
     args.add_argument("--env-file", type=Path)
     args.add_argument("--out", type=Path, default=OUT, help="where the list and answers live")
     opts = args.parse_args()
@@ -284,7 +292,7 @@ def main() -> None:
     if opts.env_file:
         load_env(opts.env_file)
     if opts.step == "run":
-        run(opts.work, opts.budget)
+        run(opts.work, opts.budget, opts.jobs)
     else:
         {"pick": pick, "review": review, "score": score}[opts.step]()
 
