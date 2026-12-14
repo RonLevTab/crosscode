@@ -275,7 +275,7 @@ def score() -> None:
         "cost_usd": round(spent(), 2),
     }
     print(json.dumps(result, indent=2))
-    Path("evals/results/bench.json").write_text(json.dumps(result, indent=2), encoding="utf-8")
+    Path("evals/results/bench.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8", newline="\n")
 
 
 def main() -> None:
