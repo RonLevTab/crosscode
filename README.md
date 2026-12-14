@@ -3,6 +3,7 @@
 **Your CLAUDE.md says one thing. Your code does another. Says who?**
 
 Your coding agent's rules against your code: who is wrong, with proof. Built on [SubQ Savant](https://subq.ai).
+It also checks [what your website or docs say](#your-website-and-docs-too) against the code.
 
 Coding agents obey `CLAUDE.md`, `AGENTS.md`, ADRs, `plan.md` and memory files. Code moves and those files don't, or an
 agent breaks a rule and nobody notices. SaysWho reads the whole repository in one request, finds where the two
