@@ -200,6 +200,10 @@ def scenes(bench: dict, issues: list[str], final: Path) -> list[tuple[list[Part]
         still(card("✓  SaysWho: passed", symbols(44), GREEN), 3.3),
     ]
     said = load(RESULTS / "demo/website.json")["findings"][0]
+    own = load(RESULTS / "own.json")
+    confirmed = "all" if own["confirmed"] == own["found"] else own["confirmed"]
+    ours = f"Our own app and website, {own['tokens'] / 1e6:.1f}M tokens in one request:\n"
+    ours += f"{own['found']} claims the code contradicts, {confirmed} confirmed."
     website = [
         still(words("Your website goes stale too.", bold(56)), 0.1, 40),
         still(words("The website of an invented coffee shop", font(30), DIM), 0.8, 8),
@@ -207,7 +211,7 @@ def scenes(bench: dict, issues: list[str], final: Path) -> list[tuple[list[Part]
         still(words("Its code", font(30), DIM), 1.8, 8),
         still(card(dedent(said["code"]["text"]).rstrip()), 1.8, 40),
         still(words(f"{CLAIM_VERDICTS[said['verdict']]}.", bold(44), GREEN), 3.0, 20),
-        still(words("Point it at the site's repository: site and code go in one request.", font(34), DIM), 4.2),
+        still(words(ours, font(34)), 4.4),
     ]
     ran = [
         still(words(f"We ran it on {whole['projects']} popular open-source projects.", bold(52)), 0.1, 50),

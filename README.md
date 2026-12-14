@@ -91,6 +91,10 @@ On an invented coffee shop ([its spec](evals/fake/beanline.toml)) the
 should decide which was meant. This checks whole repositories only, has its own instructions
 ([`claims.md`](src/sayswho/claims.md)), and is not part of the measurements below.
 
+On our own product and its website (2.4 million tokens in one request, $0.29) it found five claims the code
+contradicts. A second AI confirmed all five, and agreed the website was the side to fix in four
+([counts](evals/results/own.json); the code is private).
+
 ## How it uses Savant
 
 - **One request holds everything:** every rule document, every source file, recent history and, for a review, the diff.
