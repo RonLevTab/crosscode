@@ -407,8 +407,8 @@ def scenes(bench: dict, issues: list[str], final: Path) -> list[Scene]:
         rows = [
             (still(huge("AND ON THIS CONTEST", t.fg)), 0.05, "slam", 0),
             (still(eyes), 0.6, "pop", 0),
-            (counter(others["entries"], t.green, 260), 0.9, "pop", 0),
-            (still(huge("ENTRIES", t.fg, 110)), 1.5, "slam", 24),
+            (counter(others["entries"], t.green, 210), 0.9, "pop", 0),
+            (still(huge("ENTRIES", t.fg, 100)), 1.5, "slam", 24),
             (still(text("each README against its own code", body(40), t.dim)), 2.0, "rise", 30),
             (
                 still(text(f"{others['real']} real mismatches, of {others['checked']} checked", body(46), t.fg)),
