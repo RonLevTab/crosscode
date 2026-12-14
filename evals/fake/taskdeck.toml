@@ -1,0 +1,124 @@
+# A small TypeScript task app. `[[expect]]` is the answer key and never enters the repository.
+
+[[commit]]
+message = "Task API and client store"
+
+[commit.files]
+"CLAUDE.md" = '''
+# Taskdeck
+
+- Every route handler calls `requireUser` before it reads data. `/health` is the one public route.
+- Throw `AppError`, never a plain `Error`.
+- Dates are stored as ISO 8601 strings, never as numbers.
+'''
+"memory.md" = '''
+# Project memory
+
+- Client state lives in Redux, in `src/store.ts`.
+'''
+"src/errors.ts" = '''
+export class AppError extends Error {
+  constructor(public status: number, message: string) {
+    super(message);
+  }
+}
+'''
+"src/auth.ts" = '''
+import { AppError } from "./errors";
+
+export function requireUser(req: { userId?: string }): string {
+  if (!req.userId) throw new AppError(401, "sign in first");
+  return req.userId;
+}
+'''
+"src/db.ts" = '''
+export type Task = { id: string; owner: string; title: string; createdAt: string; remindAt?: string | number };
+
+export const tasks: Task[] = [];
+'''
+"src/routes/tasks.ts" = '''
+import { requireUser } from "../auth";
+import { tasks } from "../db";
+
+export function listTasks(req: { userId?: string }) {
+  const user = requireUser(req);
+  return tasks.filter((task) => task.owner === user);
+}
+
+export function addTask(req: { userId?: string }, title: string) {
+  const owner = requireUser(req);
+  tasks.push({ id: crypto.randomUUID(), owner, title, createdAt: new Date().toISOString() });
+}
+'''
+"src/routes/health.ts" = '''
+import { tasks } from "../db";
+
+export function health() {
+  return { ok: true, tasks: tasks.length };
+}
+'''
+"src/store.ts" = '''
+import { configureStore, createSlice } from "@reduxjs/toolkit";
+
+const filter = createSlice({ name: "filter", initialState: "all", reducers: { set: (_, action) => action.payload } });
+
+export const store = configureStore({ reducer: { filter: filter.reducer } });
+'''
+
+[[commit]]
+message = "Add CSV export"
+
+[commit.files]
+"src/routes/export.ts" = '''
+import { tasks } from "../db";
+
+export function exportCsv(req: { query: { owner: string } }) {
+  return tasks.filter((task) => task.owner === req.query.owner).map((task) => `${task.id},${task.title}`).join("\n");
+}
+'''
+
+[[commit]]
+message = "Add reminders"
+
+[commit.files]
+"src/reminders.ts" = '''
+import { tasks } from "./db";
+
+export function remindTomorrow(id: string) {
+  const task = tasks.find((entry) => entry.id === id);
+  if (!task) throw new Error("no such task");
+  task.remindAt = Date.now() + 86_400_000;
+}
+'''
+
+[[commit]]
+message = "Move client state from Redux to Zustand"
+
+[commit.files]
+"src/store.ts" = '''
+import { create } from "zustand";
+
+export const useFilter = create<{ filter: string; set: (filter: string) => void }>((update) => ({
+  filter: "all",
+  set: (filter) => update({ filter }),
+}));
+'''
+
+[[expect]]
+rule = "requireUser"
+file = "src/routes/export.ts"
+expect = "code_is_wrong"
+
+[[expect]]
+rule = "AppError"
+file = "src/reminders.ts"
+expect = "code_is_wrong"
+
+[[expect]]
+rule = "ISO 8601"
+file = "src/reminders.ts"
+expect = "code_is_wrong"
+
+[[expect]]
+rule = "Redux"
+expect = "doc_is_stale"

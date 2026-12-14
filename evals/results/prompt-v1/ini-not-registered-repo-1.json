@@ -1,0 +1,33 @@
+{
+  "findings": [
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "Read an ini setting only under a name that a plugin registers with `parser.addini()`.",
+        "line": 7,
+        "commit": "c745ef0d",
+        "date": "2026-12-14"
+      },
+      "code": {
+        "path": "src/_pytest/junitxml.py",
+        "text": "            config.getini(\"junit_suite_title\") or config.getini(\"junit_suite_name\"),",
+        "line": 477,
+        "commit": "e6d72345",
+        "date": "2026-12-14"
+      },
+      "verdict": "code_is_wrong",
+      "reason": "The change reads `junit_suite_title`, but nothing registers that ini name with `parser.addini()`, so `Config.getini()` raises `ValueError` before the fallback to `junit_suite_name` can happen. Register the new option in `pytest_addoption` (with a default) or drop the lookup.",
+      "fix": "            config.getini(\"junit_suite_name\"),"
+    }
+  ],
+  "unverified": 0,
+  "rules_changed": [],
+  "usage": {
+    "prompt": 344358,
+    "cached": 0,
+    "output": 2452,
+    "seconds": 38.4
+  },
+  "cost_usd": 0.0357,
+  "passed": false
+}

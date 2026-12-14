@@ -93,7 +93,7 @@ class Corpus:
 
     @property
     def tokens(self) -> int:
-        return (len(self.repo) + len(self.change)) // 3
+        return (len(self.repo) + len(self.change)) // 4
 
     @property
     def cache_key(self) -> str:

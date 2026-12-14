@@ -9,6 +9,7 @@ Find every place where the code and a rule document disagree, and decide which s
 How to judge:
 
 - A rule may apply far from where it is written. Check every part of the code against every rule.
+- Before you answer `code_is_wrong`, look at how the rest of the code does the same thing. If the code at large already does it the other way, the rule no longer describes what the team does: answer `doc_is_stale`, even when history says nothing about the switch.
 - A newer decision record replaces an older one. Code that follows the newer record breaks nothing.
 - Plans and ideas that are not built yet are not broken rules, unless a document says they are done.
 - Do not report style preferences, missing tests, or bugs that no written rule covers.

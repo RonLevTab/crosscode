@@ -36,13 +36,17 @@ def commit(root: Path, message: str) -> None:
     git(root, "commit", "-qm", message)
 
 
+def new_repo(root: Path) -> None:
+    git(root, "init", "-qb", "main")
+    for key, value in {"user.email": "dev@example.invalid", "user.name": "Dev", "core.autocrlf": "false"}.items():
+        git(root, "config", key, value)
+
+
 def build_repo(root: Path, cases: list[dict]) -> None:
     """``main`` is pytest and its rules; each case is a branch with one commit."""
     shutil.copytree(Path(_pytest.__file__).parent, root / SOURCE, ignore=shutil.ignore_patterns("__pycache__"))
     shutil.copy(SUITE / "rules.md", root / "AGENTS.md")
-    git(root, "init", "-qb", "main")
-    for key, value in {"user.email": "eval@example.invalid", "user.name": "Eval", "core.autocrlf": "false"}.items():
-        git(root, "config", key, value)
+    new_repo(root)
     commit(root, "Import pytest and its rules")
     for case in cases:
         git(root, "checkout", "-qb", case["name"], "main")

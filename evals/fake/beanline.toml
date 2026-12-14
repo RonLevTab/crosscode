@@ -1,0 +1,138 @@
+# A coffee shop's order service. `[[expect]]` is the answer key and never enters the repository.
+
+[[commit]]
+message = "Order service with its rules"
+
+[commit.files]
+"AGENTS.md" = '''
+# Beanline
+
+Rules for people and coding agents.
+
+- Money is an integer number of cents. Never use a float for an amount.
+- Only `beanline/db.py` runs SQL.
+- Call other services with `requests`, through `beanline/http.py`.
+- Log with `logging`. Never `print`.
+'''
+"beanline/db.py" = '''
+import sqlite3
+
+
+def connect() -> sqlite3.Connection:
+    return sqlite3.connect("beanline.db")
+
+
+def insert_order(customer: str, cents: int) -> int:
+    with connect() as con:
+        return con.execute("INSERT INTO orders (customer, total_cents) VALUES (?, ?)", (customer, cents)).lastrowid
+'''
+"beanline/http.py" = '''
+import requests
+
+
+def post(url: str, body: dict) -> None:
+    requests.post(url, json=body, timeout=10).raise_for_status()
+'''
+"beanline/notify.py" = '''
+from beanline import http
+
+KITCHEN = "http://kitchen.internal/orders"
+
+
+def order_placed(order_id: int, price: str) -> None:
+    http.post(KITCHEN, {"order": order_id, "price": price})
+'''
+"beanline/orders.py" = '''
+from beanline import db, notify
+
+
+def total_cents(items: list[dict]) -> int:
+    return sum(item["price_cents"] * item["qty"] for item in items)
+
+
+def format_price(cents: int) -> str:
+    return f"{cents // 100}.{cents % 100:02d}"
+
+
+def place(customer: str, items: list[dict]) -> int:
+    order_id = db.insert_order(customer, total_cents(items))
+    notify.order_placed(order_id, format_price(total_cents(items)))
+    return order_id
+'''
+
+[[commit]]
+message = "Give regulars a discount"
+
+[commit.files]
+"beanline/loyalty.py" = '''
+from beanline.orders import total_cents
+
+
+def member_total(items: list[dict], visits: int) -> float:
+    total = total_cents(items)
+    if visits >= 10:
+        return total * 0.9
+    return total
+'''
+
+[[commit]]
+message = "Add the daily sales report"
+
+[commit.files]
+"beanline/reports.py" = '''
+import logging
+
+from beanline.db import connect
+
+log = logging.getLogger(__name__)
+
+
+def daily_total() -> int:
+    with connect() as con:
+        row = con.execute("SELECT SUM(total_cents) FROM orders WHERE created = DATE('now')").fetchone()
+    log.info("daily total %s", row[0])
+    return row[0] or 0
+'''
+
+[[commit]]
+message = "Replace requests with httpx everywhere (ADR 0002)"
+
+[commit.files]
+"docs/adr/0002-httpx.md" = '''
+# 2. httpx for calls to other services
+
+Accepted. `requests` is replaced by `httpx`, which the async workers need.
+'''
+"beanline/http.py" = '''
+import httpx
+
+
+def post(url: str, body: dict) -> None:
+    httpx.post(url, json=body, timeout=10).raise_for_status()
+'''
+
+# The pull request used in the demo.
+[change]
+branch = "gift-cards"
+message = "Add gift cards"
+
+[change.files]
+"beanline/giftcards.py" = '''
+def redeem(balance: float, cents: int) -> float:
+    print("redeeming gift card")
+    return balance - cents / 100
+'''
+
+[[expect]]
+rule = "cents"
+file = "beanline/loyalty.py"
+expect = "code_is_wrong"
+
+[[expect]]
+rule = "runs SQL"
+file = "beanline/reports.py"
+expect = "code_is_wrong"
+
+[[expect]]
+rule = "requests"
+expect = "doc_is_stale"
