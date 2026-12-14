@@ -1,4 +1,4 @@
-"""SaysWho on popular open-source projects: each read whole in one request, and again cut into 128K pieces.
+"""Crosscheck on popular open-source projects: each read whole in one request, and again cut into 128K pieces.
 
 Fixed before the first run:
 - Projects: GitHub's most-starred Python, TypeScript, Go and Rust repositories pushed since 1 October 2026, in order of
@@ -27,10 +27,10 @@ from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from sayswho import check
-from sayswho.corpus import is_rule, is_skipped, list_files, read_files
-from sayswho.github import gh
-from sayswho.savant import SavantError, load_env
+from crosscheck import check
+from crosscheck.corpus import is_rule, is_skipped, list_files, read_files
+from crosscheck.github import gh
+from crosscheck.savant import SavantError, load_env
 
 OUT = Path("runs/bench")
 WANTED, LOW, HIGH, PIECE_TOKENS, PER_WAY = 50, 150_000, 600_000, 128_000, 4
@@ -106,7 +106,7 @@ def projects() -> list[dict]:
 
 
 def clone(entry: dict, folder: Path) -> str:
-    """The pinned commit and the history the request quotes. Nothing is checked out: SaysWho reads git objects."""
+    """The pinned commit and the history the request quotes. Nothing is checked out: Crosscheck reads git objects."""
     if not (folder / "HEAD-ready").exists():
         url = f"https://github.com/{entry['name']}.git"
         for command in (

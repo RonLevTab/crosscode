@@ -12,9 +12,9 @@ import subprocess
 from dataclasses import dataclass
 from pathlib import Path
 
-from sayswho.corpus import git_text, literal, read_files
-from sayswho.models import Finding
-from sayswho.report import FAILED_MARKER, MARKER
+from crosscheck.corpus import git_text, literal, read_files
+from crosscheck.models import Finding
+from crosscheck.report import FAILED_MARKER, MARKER
 
 MAX_ROUNDS = 3
 ACCEPT_LABEL = "rules-ok"

@@ -4,8 +4,8 @@
 message = "Order service with its rules"
 
 [commit.files]
-".github/workflows/sayswho.yml" = '''
-name: sayswho
+".github/workflows/crosscheck.yml" = '''
+name: crosscheck
 on:
   pull_request:
     types: [opened, synchronize, reopened, labeled]
@@ -13,14 +13,14 @@ permissions:
   contents: read
   pull-requests: write
 jobs:
-  sayswho:
+  crosscheck:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
-      - uses: RonLevTab/sayswho@main
+      - uses: RonLevTab/crosscheck@main
         with:
           subq-api-key: ${{ secrets.SUBQ_API_KEY }}
 '''

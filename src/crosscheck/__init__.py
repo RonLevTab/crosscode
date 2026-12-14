@@ -1,4 +1,4 @@
-"""SaysWho: your coding agent's rules against your code.
+"""Crosscheck: your coding agent's rules against your code.
 
 ``check`` is the whole pipeline; the command line, the Action and the evaluation all call it.
 """
@@ -7,11 +7,11 @@ from __future__ import annotations
 
 from collections.abc import Collection, Sequence
 
-from sayswho import savant
-from sayswho.corpus import build
-from sayswho.judge import Client, judge
-from sayswho.models import Report, Usage
-from sayswho.verify import verify
+from crosscheck import savant
+from crosscheck.corpus import build
+from crosscheck.judge import Client, judge
+from crosscheck.models import Report, Usage
+from crosscheck.verify import verify
 
 __all__ = ["check"]
 

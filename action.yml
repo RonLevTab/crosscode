@@ -1,4 +1,4 @@
-name: SaysWho
+name: Crosscheck
 description: Checks a pull request against the rules your coding agents follow, using SubQ Savant.
 branding:
   icon: check-circle
@@ -23,15 +23,15 @@ runs:
     - shell: bash
       working-directory: ${{ runner.temp }}
       run: |
-        python -I -m venv sayswho-venv
-        sayswho-venv/bin/python -I -m pip install --quiet "$GITHUB_ACTION_PATH"
+        python -I -m venv crosscheck-venv
+        crosscheck-venv/bin/python -I -m pip install --quiet "$GITHUB_ACTION_PATH"
     - shell: bash
       working-directory: ${{ runner.temp }}
       run: |
-        set -f  # patterns are for SaysWho, not the shell
+        set -f  # patterns are for Crosscheck, not the shell
         args=()
         for pattern in $EXCLUDE; do args+=(--exclude "$pattern"); done
-        sayswho-venv/bin/python -I -m sayswho.cli check --repo "$GITHUB_WORKSPACE" --github \
+        crosscheck-venv/bin/python -I -m crosscheck.cli check --repo "$GITHUB_WORKSPACE" --github \
           --effort "$EFFORT" "${args[@]}"
       env:
         SUBQ_API_KEY: ${{ inputs.subq-api-key }}

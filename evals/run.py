@@ -27,9 +27,9 @@ from pathlib import Path
 
 import _pytest
 
-from sayswho import check
-from sayswho.corpus import build, list_files, read_files
-from sayswho.savant import load_env
+from crosscheck import check
+from crosscheck.corpus import build, list_files, read_files
+from crosscheck.savant import load_env
 
 SUITE = Path(__file__).parent / "pytest"
 SOURCE = "src/_pytest"

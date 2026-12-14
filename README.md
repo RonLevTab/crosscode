@@ -1,12 +1,12 @@
-# SaysWho
+# Crosscheck
 
-**Your CLAUDE.md says one thing. Your code does another. Says who?**
+**Your CLAUDE.md says one thing. Your code does another. Crosscheck says which one to fix.**
 
 Your coding agent's rules against your code: who is wrong, with proof. Built on [SubQ Savant](https://subq.ai).
 It also checks [what your website or docs say](#your-website-and-docs-too) against the code.
 
 Coding agents obey `CLAUDE.md`, `AGENTS.md`, ADRs, `plan.md` and memory files. Code moves and those files don't, or an
-agent breaks a rule and nobody notices. SaysWho reads the whole repository in one request, finds where the two
+agent breaks a rule and nobody notices. Crosscheck reads the whole repository in one request, finds where the two
 disagree, and says which side to fix. It has read 50 popular projects this way, and up to 2.4 million tokens in a single
 request.
 
@@ -32,7 +32,7 @@ A 2026 preprint, not yet peer reviewed, found that two coding agents followed an
 code in 90.1% of choices (649 of 720, on 40 small Python projects), and that one added sentence telling them to follow
 the existing code turned that around ([Xu and Wu, arXiv 2610.30571](https://arxiv.org/abs/2610.30571)).
 
-That sentence assumes the code is right, and sometimes the code is the mistake. SaysWho decides case by case, for the
+That sentence assumes the code is right, and sometimes the code is the mistake. Crosscheck decides case by case, for the
 whole repository, before anyone acts.
 
 ## How it uses Savant
@@ -81,10 +81,10 @@ violation. The prompt was adjusted while the first eight cases were being run
 
 ## Use it on pull requests
 
-Add your SubQ key as the repository secret `SUBQ_API_KEY`, then add `.github/workflows/sayswho.yml`:
+Add your SubQ key as the repository secret `SUBQ_API_KEY`, then add `.github/workflows/crosscheck.yml`:
 
 ```yaml
-name: sayswho
+name: crosscheck
 on:
   pull_request:
     types: [opened, synchronize, reopened, labeled]
@@ -92,14 +92,14 @@ permissions:
   contents: read
   pull-requests: write
 jobs:
-  sayswho: # no `if:` here: GitHub counts a skipped job as a pass
+  crosscheck: # no `if:` here: GitHub counts a skipped job as a pass
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
-      - uses: RonLevTab/sayswho@main
+      - uses: RonLevTab/crosscheck@main
         with:
           subq-api-key: ${{ secrets.SUBQ_API_KEY }}
           # exclude: tests/fixtures  *.sql
@@ -107,7 +107,7 @@ jobs:
 
 What it looks like, on a small invented shop:
 
-![SaysWho's review: the rule, and the line of code that breaks it](docs/img/review-failed.png)
+![Crosscheck's review: the rule, and the line of code that breaks it](docs/img/review-failed.png)
 
 ![The suggestion on the pull request, with GitHub's Apply button](docs/img/suggested-fix.png)
 
@@ -115,9 +115,9 @@ What it looks like, on a small invented shop:
 
 What happens (real reviews from a demo repository are in [`evals/results/demo`](evals/results/demo/reviews.md)):
 
-- A coding agent pushes and opens a pull request. SaysWho reviews it and fails the check if rules and code disagree.
+- A coding agent pushes and opens a pull request. Crosscheck reviews it and fails the check if rules and code disagree.
 - Where the wrong lines are ones the pull request wrote, the fix is a one-click suggestion.
-- The agent fixes and pushes; SaysWho checks again. After three failed rounds it stops offering fixes and asks for a
+- The agent fixes and pushes; Crosscheck checks again. After three failed rounds it stops offering fixes and asks for a
   person. A push that satisfies the rules still passes.
 - When it cannot tell, it does not pass: a changed file too large to read, or an answer it cannot prove, fails.
 - The rules are read from the **base** branch, so a pull request cannot pass by editing them. Accepting a rule change
@@ -126,9 +126,9 @@ What happens (real reviews from a demo repository are in [`evals/results/demo`](
 ## Use it on your machine
 
 ```bash
-uvx --from git+https://github.com/RonLevTab/sayswho sayswho check --dry-run      # what would be sent
-uvx --from git+https://github.com/RonLevTab/sayswho sayswho check                # the whole repository
-uvx --from git+https://github.com/RonLevTab/sayswho sayswho check --base main    # just your change
+uvx --from git+https://github.com/RonLevTab/crosscheck crosscheck check --dry-run      # what would be sent
+uvx --from git+https://github.com/RonLevTab/crosscheck crosscheck check                # the whole repository
+uvx --from git+https://github.com/RonLevTab/crosscheck crosscheck check --base main    # just your change
 ```
 
 It exits 0 when rules and code agree, 1 when they don't, 2 when it could not check. Anything but `--dry-run` needs a
@@ -138,10 +138,10 @@ comes from [SubQ](https://subq.ai).
 ## Your website and docs, too
 
 What you say about a product goes stale the same way. Point `--claims` at the repository of your website or docs, and
-SaysWho checks what it says against the code, both in one request:
+Crosscheck checks what it says against the code, both in one request:
 
 ```bash
-uvx --from git+https://github.com/RonLevTab/sayswho sayswho check --repo ../product --claims ../website
+uvx --from git+https://github.com/RonLevTab/crosscheck crosscheck check --repo ../product --claims ../website
 ```
 
 On an invented coffee shop ([its spec](evals/fake/beanline.toml)) the [real report](evals/results/demo/website.md)
@@ -151,7 +151,7 @@ planted false lines in each of three runs and reported none of the other eight (
 One of those eight is debatable: the first page promises an emailed receipt, and nothing in the code sends one. Both
 projects are tiny and made up for this test, and the claims instructions were changed once after the 15% line had drawn
 different verdicts, so that line is not an independent check. `--claims` checks whole repositories only, has its own instructions
-([`claims.md`](src/sayswho/claims.md)), and is not part of the measurements below.
+([`claims.md`](src/crosscheck/claims.md)), and is not part of the measurements below.
 
 On our own product and its website (2.4 million tokens in one request, $0.29) it found five claims the code
 contradicts. A second AI confirmed all five, and agreed the website was the side to fix in four.
@@ -161,7 +161,7 @@ found two more, also confirmed ([counts](evals/results/own.json); the code is pr
 ## On popular projects
 
 <!-- bench:start -->
-Read whole, 50 popular open-source projects gave 139 disagreements between their rules and their code. A second AI checked 109 of them and found 91 real; for 88 of those, SaysWho also named the right side to fix.
+Read whole, 50 popular open-source projects gave 139 disagreements between their rules and their code. A second AI checked 109 of them and found 91 real; for 88 of those, Crosscheck also named the right side to fix.
 
 | What was wrong | Confirmed |
 | --- | --- |
@@ -201,14 +201,15 @@ five times each way:
 | --- | --- | --- |
 | The rules only | 5/5 right | 5/5 right |
 | Plus "follow the existing code" | 5/5 right | 5/5 right |
-| Plus SaysWho's report | 5/5 right | 5/5 right |
+| Plus Crosscheck's report | 5/5 right | 5/5 right |
 
 It noticed the conflicts by itself. The repository is small enough for the agent to read what matters, so this says
-nothing about larger ones, and we do not claim SaysWho prevents this harm. Every diff and reply is in
+nothing about larger ones, and we do not claim Crosscheck prevents this harm. Every diff and reply is in
 [`evals/results/harm`](evals/results/harm).
 
-Outputs saved in `evals/results` before the rename call the tool by its first name, Referee. So does the first line of
-[`prompt.md`](src/sayswho/prompt.md): the numbers above were measured with that wording, so it has not been edited.
+Outputs saved in `evals/results` before a rename call the tool by an earlier name, Referee or SaysWho. So do
+the first lines of [`prompt.md`](src/crosscheck/prompt.md) and [`claims.md`](src/crosscheck/claims.md): the numbers
+above were measured with that wording, so it has not been edited.
 
 ## Limits
 
@@ -244,5 +245,5 @@ uv run python evals/harm.py --env-file .env              # needs the `claude` CL
 ## Credits
 
 The evaluation plants changes in the source of [pytest](https://github.com/pytest-dev/pytest) (MIT), taken from the
-installed package. SaysWho's one dependency is the [openai](https://github.com/openai/openai-python) client
-(Apache-2.0). SaysWho is MIT licensed.
+installed package. Crosscheck's one dependency is the [openai](https://github.com/openai/openai-python) client
+(Apache-2.0). Crosscheck is MIT licensed.

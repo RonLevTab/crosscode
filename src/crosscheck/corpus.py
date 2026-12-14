@@ -143,7 +143,7 @@ class Corpus:
 
     @property
     def cache_key(self) -> str:
-        return "sayswho-" + hashlib.sha256(self.repo.encode()).hexdigest()[:16]
+        return "crosscheck-" + hashlib.sha256(self.repo.encode()).hexdigest()[:16]
 
 
 def _blocks(texts: dict[str, str]) -> str:

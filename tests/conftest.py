@@ -7,7 +7,7 @@ import subprocess
 
 import pytest
 
-from sayswho.models import Usage
+from crosscheck.models import Usage
 
 AGENTS = "# Rules\n\n- Money is stored in integer cents, never floats.\n- Use the logger, never print.\n"
 CLEAN = "def total(cents: list[int]) -> int:\n    return sum(cents)\n"

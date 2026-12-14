@@ -7,10 +7,10 @@ from __future__ import annotations
 
 import re
 
-from sayswho.models import CLAIM_VERDICTS, VERDICTS, Finding, Quote, Report
+from crosscheck.models import CLAIM_VERDICTS, VERDICTS, Finding, Quote, Report
 
-MARKER = "<!-- sayswho -->"
-FAILED_MARKER = "<!-- sayswho:failed -->"
+MARKER = "<!-- crosscheck -->"
+FAILED_MARKER = "<!-- crosscheck:failed -->"
 
 
 def prose(text: str) -> str:
@@ -47,7 +47,7 @@ def _finding(number: int, finding: Finding, claims: bool) -> list[str]:
 
 def markdown(report: Report) -> str:
     out = [MARKER] + ([] if report.passed else [FAILED_MARKER])
-    out.append(f"## SaysWho: {'passed' if report.passed else 'failed'}")
+    out.append(f"## Crosscheck: {'passed' if report.passed else 'failed'}")
     if report.rules_changed:
         names = ", ".join(code_name(path) for path in report.rules_changed)
         out.append(
