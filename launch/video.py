@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 import json
 import subprocess
+import sys
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from pathlib import Path
@@ -16,17 +17,14 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).parent.parent
+sys.path.insert(0, str(ROOT / "evals"))
+
+from bench import KINDS  # noqa: E402
+
 RESULTS = ROOT / "evals/results"
 SIZE, FPS, EDGE = 1080, 30, 80
 WIDE = SIZE - 2 * EDGE
 BG, INK, DIM, GREEN, RED, CARD = "#141412", "#eeece6", "#a19e95", "#5fd3a6", "#ff8d7a", "#22211e"
-KINDS = {
-    "gone": "Names a file, command or function that isn't there",
-    "changed": "Describes how the code used to work",
-    "broken": "The code breaks a stated rule",
-    "numbers": "Counts, versions or limits are out of date",
-    "other": "Something else",
-}
 
 
 def font(size: int, name: str = "segoeui.ttf") -> ImageFont.FreeTypeFont:

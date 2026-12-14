@@ -9,6 +9,7 @@ import tomllib
 from html import escape
 from pathlib import Path
 
+from bench import KINDS
 from run import ARMS, SUITE, build_repo, chunks, merged, plant_all, score
 
 ROOT = Path(__file__).parent.parent
@@ -74,6 +75,26 @@ def html_table(rows: list[list[str]]) -> str:
     return f'<div class="scroll"><table><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table></div>'
 
 
+def benchmark(bench: dict) -> tuple[str, list[list[list[str]]]]:
+    """The run on popular projects: one sentence, what was wrong, and whole against pieces where enough have both."""
+    whole, compared = bench["whole"], bench["compared"]
+    note = (
+        f"Read whole, {whole['projects']} popular open-source projects gave {whole['reported']} disagreements between "
+        f"their rules and their code. A second AI checked {whole['checked']} of them and found {whole['real']} real."
+    )
+    tables = [[["What was wrong", "Confirmed"], *[[KINDS[kind], str(n)] for kind, n in bench["kinds"].items()]]]
+    if compared["projects"] >= 10:  # fewer is too few to compare
+        ways = [compared["whole"], compared["pieces"]]
+        tables.append(
+            [
+                [f"The same {compared['projects']} projects", "Whole repository", "Cut into 128K pieces"],
+                ["Disagreements reported", *[str(way["reported"]) for way in ways]],
+                ["Real, of those checked", *[f"{way['real']}/{way['checked']}" for way in ways]],
+            ]
+        )
+    return note, tables
+
+
 def between(text: str, name: str, content: str) -> str:
     pattern = re.compile(rf"(<!-- {name}:start -->\n).*?(<!-- {name}:end -->)", re.DOTALL)
     if not pattern.search(text):
@@ -122,10 +143,15 @@ def main() -> None:
         f"Reviewing: one change at a time, {len(cases)} cases. Auditing: {len(planted)} of them planted at once "
         "(the others edit the same lines), with nothing saying where to look."
     )
-    markdown = f"{note}\n\n{markdown_table(rows)}"
-    fill(ROOT / "README.md", results=markdown)
-    fill(ROOT / "site/index.html", results=f"<p>{escape(note)}</p>\n{html_table(rows)}", example=example(final))
-    print(markdown)
+    markdown = {"results": f"{note}\n\n{markdown_table(rows)}"}
+    html = {"results": f"<p>{escape(note)}</p>\n{html_table(rows)}", "example": example(final)}
+    if (RESULTS / "bench.json").exists():
+        said, tables = benchmark(load(RESULTS / "bench.json"))
+        markdown["bench"] = "\n\n".join([said, *map(markdown_table, tables)])
+        html["bench"] = "\n".join([f"<p>{escape(said)}</p>", *map(html_table, tables)])
+    fill(ROOT / "README.md", **markdown)
+    fill(ROOT / "site/index.html", **html)
+    print(*markdown.values(), sep="\n\n")
 
 
 if __name__ == "__main__":

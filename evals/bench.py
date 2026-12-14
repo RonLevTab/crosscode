@@ -35,6 +35,13 @@ LARGE = 450_000
 LICENCES = {"MIT", "Apache-2.0", "BSD-3-Clause", "BSD-2-Clause"}
 AGENT_FILES = {"agents.md", "claude.md", "gemini.md", "copilot-instructions.md"}
 WAYS = ("whole", "pieces")
+KINDS = {
+    "gone": "Names a file, command or function that isn't there",
+    "changed": "Describes how the code used to work",
+    "broken": "The code breaks a stated rule",
+    "numbers": "Counts, versions or limits are out of date",
+    "other": "Something else",
+}
 
 
 def api(path: str) -> dict | None:
