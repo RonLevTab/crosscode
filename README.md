@@ -113,6 +113,15 @@ git  →  corpus  →  Savant  →  verify quotes in git  →  review / terminal
 ## On popular projects
 
 <!-- bench:start -->
+Read whole, 50 popular open-source projects gave 139 disagreements between their rules and their code. A second AI checked 109 of them and found 91 real; for 88 of those, SaysWho also named the right side to fix.
+
+| What was wrong | Confirmed |
+| --- | --- |
+| Describes how the code used to work | 32 |
+| The code breaks a stated rule | 25 |
+| Names a file, command or function that isn't there | 15 |
+| Counts, versions or limits are out of date | 11 |
+| Something else | 8 |
 <!-- bench:end -->
 
 The projects are the most-starred Python, TypeScript, Go and Rust repositories on GitHub that have an MIT, Apache or

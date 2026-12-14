@@ -1,0 +1,32 @@
+{
+  "whole": {
+    "projects": 50,
+    "reported": 139,
+    "checked": 109,
+    "real": 91,
+    "side_right": 88
+  },
+  "kinds": {
+    "changed": 32,
+    "broken": 25,
+    "gone": 15,
+    "numbers": 11,
+    "other": 8
+  },
+  "compared": {
+    "projects": 0,
+    "whole": {
+      "reported": 0,
+      "checked": 0,
+      "real": 0,
+      "side_right": 0
+    },
+    "pieces": {
+      "reported": 0,
+      "checked": 0,
+      "real": 0,
+      "side_right": 0
+    }
+  },
+  "cost_usd": 2.94
+}
