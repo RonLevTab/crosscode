@@ -1,9 +1,11 @@
-# Referee
+# SaysWho
 
-**Your coding agent's rules against your code: who is wrong, with proof.** Built on [SubQ Savant](https://subq.ai).
+**Your CLAUDE.md says one thing. Your code does another. Says who?**
+
+Your coding agent's rules against your code: who is wrong, with proof. Built on [SubQ Savant](https://subq.ai).
 
 Coding agents obey `CLAUDE.md`, `AGENTS.md`, ADRs, `plan.md` and memory files. Code moves and those files don't, or an
-agent breaks a rule and nobody notices. Referee reads the whole repository in one request, finds every place the two
+agent breaks a rule and nobody notices. SaysWho reads the whole repository in one request, finds every place the two
 disagree, and says which side to fix:
 
 > ### The doc is out of date
@@ -26,15 +28,15 @@ A 2026 preprint, not yet peer reviewed, found that two coding agents followed an
 code in 90.1% of choices (649 of 720, on 40 small Python projects), and that one added sentence telling them to follow
 the existing code turned that around ([Xu and Wu, arXiv 2610.30571](https://arxiv.org/abs/2610.30571)).
 
-That sentence assumes the code is right, and sometimes the code is the mistake. Referee decides case by case, for the
+That sentence assumes the code is right, and sometimes the code is the mistake. SaysWho decides case by case, for the
 whole repository, before anyone acts.
 
 ## Use it on pull requests
 
-Add your SubQ key as the repository secret `SUBQ_API_KEY`, then add `.github/workflows/referee.yml`:
+Add your SubQ key as the repository secret `SUBQ_API_KEY`, then add `.github/workflows/sayswho.yml`:
 
 ```yaml
-name: referee
+name: sayswho
 on:
   pull_request:
     types: [opened, synchronize, reopened, labeled]
@@ -42,14 +44,14 @@ permissions:
   contents: read
   pull-requests: write
 jobs:
-  referee: # no `if:` here: GitHub counts a skipped job as a pass
+  sayswho: # no `if:` here: GitHub counts a skipped job as a pass
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
-      - uses: RonLevTab/referee@main
+      - uses: RonLevTab/sayswho@main
         with:
           subq-api-key: ${{ secrets.SUBQ_API_KEY }}
           # exclude: tests/fixtures  *.sql
@@ -57,9 +59,9 @@ jobs:
 
 What happens (real reviews from a demo repository are in [`evals/results/demo`](evals/results/demo/reviews.md)):
 
-- A coding agent pushes and opens a pull request. Referee reviews it and fails the check if rules and code disagree.
+- A coding agent pushes and opens a pull request. SaysWho reviews it and fails the check if rules and code disagree.
 - Where the wrong lines are ones the pull request wrote, the fix is a one-click suggestion.
-- The agent fixes and pushes; Referee checks again. After three failed rounds it stops offering fixes and asks for a
+- The agent fixes and pushes; SaysWho checks again. After three failed rounds it stops offering fixes and asks for a
   person. A push that satisfies the rules still passes.
 - When it cannot tell, it does not pass: a changed file too large to read, or an answer it cannot prove, fails.
 - The rules are read from the **base** branch, so a pull request cannot pass by editing them. Accepting a rule change
@@ -68,9 +70,9 @@ What happens (real reviews from a demo repository are in [`evals/results/demo`](
 ## Use it on your machine
 
 ```bash
-uvx --from git+https://github.com/RonLevTab/referee referee check --dry-run      # what would be sent
-uvx --from git+https://github.com/RonLevTab/referee referee check                # the whole repository
-uvx --from git+https://github.com/RonLevTab/referee referee check --base main    # just your change
+uvx --from git+https://github.com/RonLevTab/sayswho sayswho check --dry-run      # what would be sent
+uvx --from git+https://github.com/RonLevTab/sayswho sayswho check                # the whole repository
+uvx --from git+https://github.com/RonLevTab/sayswho sayswho check --base main    # just your change
 ```
 
 It exits 0 when rules and code agree, 1 when they don't, 2 when it could not check.
@@ -107,10 +109,10 @@ five times each way:
 | --- | --- | --- |
 | The rules only | 5/5 right | 5/5 right |
 | Plus "follow the existing code" | 5/5 right | 5/5 right |
-| Plus Referee's report | 5/5 right | 5/5 right |
+| Plus SaysWho's report | 5/5 right | 5/5 right |
 
 It noticed the conflicts by itself. The repository is small enough for the agent to read what matters, so this says
-nothing about larger ones, and we do not claim Referee prevents this harm. Every diff and reply is in
+nothing about larger ones, and we do not claim SaysWho prevents this harm. Every diff and reply is in
 [`evals/results/harm`](evals/results/harm).
 
 ## Limits
@@ -141,5 +143,5 @@ uv run python evals/harm.py --env-file .env              # needs the `claude` CL
 ## Credits
 
 The evaluation plants changes in the source of [pytest](https://github.com/pytest-dev/pytest) (MIT), taken from the
-installed package. Referee's one dependency is the [openai](https://github.com/openai/openai-python) client
-(Apache-2.0). Referee is MIT licensed.
+installed package. SaysWho's one dependency is the [openai](https://github.com/openai/openai-python) client
+(Apache-2.0). SaysWho is MIT licensed.

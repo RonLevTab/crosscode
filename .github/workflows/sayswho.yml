@@ -1,4 +1,4 @@
-name: referee
+name: sayswho
 on:
   pull_request:
     types: [opened, synchronize, reopened, labeled]
@@ -6,17 +6,17 @@ permissions:
   contents: read
   pull-requests: write
 concurrency:
-  group: referee-${{ github.event.pull_request.number }}
+  group: sayswho-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 jobs:
   # No `if:` on this job: GitHub counts a skipped job as a pass.
-  referee:
+  sayswho:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
-      - uses: RonLevTab/referee@main # not ./ : the pull request must not supply the code that judges it
+      - uses: RonLevTab/sayswho@main # not ./ : the pull request must not supply the code that judges it
         with:
           subq-api-key: ${{ secrets.SUBQ_API_KEY }}

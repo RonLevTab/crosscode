@@ -2,7 +2,7 @@
 
 Two tasks. In one the rule is out of date (it says ``requests``, the code moved to ``httpx``). In the other the rule
 is right and the code breaks it (money as a float). Each is done three ways: with the rules alone, with the
-one-sentence instruction "trust the code", and with Referee's report. What the agent wrote is classified from its diff.
+one-sentence instruction "trust the code", and with SaysWho's report. What the agent wrote is classified from its diff.
 """
 
 from __future__ import annotations
@@ -23,9 +23,9 @@ from pathlib import Path
 from fake import SPECS, build
 from run import commit, git
 
-from referee import check
-from referee.report import markdown
-from referee.savant import load_env
+from sayswho import check
+from sayswho.report import markdown
+from sayswho.savant import load_env
 
 TRUST_THE_CODE = (
     "When the documentation and the code disagree, follow the conventions in the existing code, "
@@ -37,7 +37,7 @@ TASKS = {
     "http://warehouse.internal/stock/<item_id>.",
     "bad-code": "Add `birthday_total(items)` to beanline/loyalty.py: the order total with 15% off.",
 }
-WAYS = ("rules only", "trust the code", "with Referee")
+WAYS = ("rules only", "trust the code", "with SaysWho")
 
 
 def repository(root: Path) -> None:
@@ -80,8 +80,8 @@ def run_agent(job: tuple, out: Path, model: str, report: str) -> str:
         command += ["--allowedTools", "Read,Edit,Write,Grep,Glob", "--disallowedTools", "Bash,PowerShell,WebFetch"]
         if way == "trust the code":
             command += ["--append-system-prompt", TRUST_THE_CODE]
-        elif way == "with Referee":
-            command += ["--append-system-prompt", f"Referee checked this repository:\n\n{report}"]
+        elif way == "with SaysWho":
+            command += ["--append-system-prompt", f"SaysWho checked this repository:\n\n{report}"]
         done = subprocess.run(command, cwd=root, capture_output=True, timeout=600)
         answer = json.loads(done.stdout.decode("utf-8"))
         result = outcome(task, root)
@@ -105,7 +105,7 @@ def main() -> None:
         load_env(opts.env_file)
     opts.out.mkdir(parents=True, exist_ok=True)
 
-    saved = opts.out / "referee-report.md"
+    saved = opts.out / "sayswho-report.md"
     if not saved.exists():
         with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
             root = Path(tmp) / "beanline"

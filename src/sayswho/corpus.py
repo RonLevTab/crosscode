@@ -136,7 +136,7 @@ class Corpus:
 
     @property
     def cache_key(self) -> str:
-        return "referee-" + hashlib.sha256(self.repo.encode()).hexdigest()[:16]
+        return "sayswho-" + hashlib.sha256(self.repo.encode()).hexdigest()[:16]
 
 
 def _blocks(texts: dict[str, str]) -> str:

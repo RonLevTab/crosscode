@@ -13,7 +13,7 @@ from typing import Any
 import httpx2
 import openai
 
-from referee.models import Usage
+from sayswho.models import Usage
 
 BASE_URL = "https://api.subq.ai/v1"
 MODEL = "subq-savant-1.4"
@@ -112,6 +112,6 @@ def complete(
             if attempt == ATTEMPTS or not _retryable(error):
                 raise SavantError(f"{type(error).__name__}: {str(error)[:300]}") from error
             wait = min(90, 5 * 2**attempt) * random.uniform(0.7, 1.0)  # a 429 carries no Retry-After
-            print(f"referee: {type(error).__name__}, trying again in {wait:.0f}s", file=sys.stderr, flush=True)
+            print(f"sayswho: {type(error).__name__}, trying again in {wait:.0f}s", file=sys.stderr, flush=True)
             time.sleep(wait)
     raise AssertionError("unreachable")

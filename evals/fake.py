@@ -1,7 +1,7 @@
 """Small invented repositories with known mismatches: quick checks, and the ground for the demo.
 
 Each ``fake/<name>.toml`` holds the commits that make a repository and the answers it should get. The answers stay out
-of the repository, so Referee never sees them.
+of the repository, so SaysWho never sees them.
 """
 
 from __future__ import annotations
@@ -13,9 +13,9 @@ from pathlib import Path
 
 from run import commit, git, new_repo
 
-from referee import check
-from referee.models import Finding
-from referee.savant import load_env
+from sayswho import check
+from sayswho.models import Finding
+from sayswho.savant import load_env
 
 SPECS = Path(__file__).parent / "fake"
 

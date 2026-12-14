@@ -7,9 +7,9 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from referee import savant
-from referee.corpus import Corpus
-from referee.models import VERDICTS, Usage
+from sayswho import savant
+from sayswho.corpus import Corpus
+from sayswho.models import VERDICTS, Usage
 
 PROMPT = Path(__file__).with_name("prompt.md")
 TEXT_FIELDS = ("rule_file", "rule_quote", "code_file", "code_quote", "reason", "fix")

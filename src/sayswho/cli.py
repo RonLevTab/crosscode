@@ -1,4 +1,4 @@
-"""``referee check``: exit 0 when code and rules agree, 1 when they don't, 2 when it could not check."""
+"""``sayswho check``: exit 0 when code and rules agree, 1 when they don't, 2 when it could not check."""
 
 from __future__ import annotations
 
@@ -8,14 +8,14 @@ import subprocess
 import sys
 from pathlib import Path
 
-from referee import check, github
-from referee.corpus import build
-from referee.report import markdown
-from referee.savant import SavantError, load_env
+from sayswho import check, github
+from sayswho.corpus import build
+from sayswho.report import markdown
+from sayswho.savant import SavantError, load_env
 
 
 def parser() -> argparse.ArgumentParser:
-    top = argparse.ArgumentParser(prog="referee", description="Your coding agent's rules against your code.")
+    top = argparse.ArgumentParser(prog="sayswho", description="Your coding agent's rules against your code.")
     run = top.add_subparsers(dest="command", required=True).add_parser("check", help="check a repository or a change")
     run.add_argument("--repo", default=".", help="path to the git repository")
     run.add_argument("--base", help="review the change from this ref, instead of the whole repository")
@@ -71,9 +71,9 @@ def main(argv: list[str] | None = None) -> int:
             load_env(args.env_file)
         return review_pull_request(args) if args.github else check_locally(args)
     except subprocess.CalledProcessError as error:
-        print(f"referee: {error.stderr.decode(errors='replace').strip()}", file=sys.stderr)
+        print(f"sayswho: {error.stderr.decode(errors='replace').strip()}", file=sys.stderr)
     except (SavantError, ValueError, OSError) as error:
-        print(f"referee: {error}", file=sys.stderr)
+        print(f"sayswho: {error}", file=sys.stderr)
     return 2
 
 

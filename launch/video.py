@@ -92,11 +92,10 @@ def results_frame() -> Frame:
 
 def frames() -> list[tuple[Frame, float]]:
     opening = Frame()
-    opening.y = 200
-    opening.text("Your coding agent obeys its rules.", TITLE).text(
-        "What if the code says otherwise?", TITLE, GREEN, 40, 30
-    )
-    opening.text("Referee reads the whole repository in one request and says who is wrong.", BODY, DIM)
+    opening.y = 180
+    opening.text("Your CLAUDE.md says one thing.", TITLE).text("Your code does another.", TITLE)
+    opening.text("Says who?", TITLE, GREEN, 40, 30)
+    opening.text("SaysWho reads the whole repository in one request and says who is wrong.", BODY, DIM)
     stale = finding(
         "The doc is out of date",
         "ADR 0002 replaced requests with httpx. The agent's rules never heard.",
@@ -111,8 +110,8 @@ def frames() -> list[tuple[Frame, float]]:
     )
     closing = Frame()
     closing.y = 200
-    closing.text("Referee", TITLE, GREEN).text("A GitHub Action that fails a pull request until rules and code agree.")
-    closing.text("github.com/RonLevTab/referee", MONO, INK, gap=30).text(
+    closing.text("SaysWho", TITLE, GREEN).text("A GitHub Action that fails a pull request until rules and code agree.")
+    closing.text("github.com/RonLevTab/sayswho", MONO, INK, gap=30).text(
         "Built on SubQ Savant  #BuiltWithSavant", BODY, DIM
     )
     return [(opening, 4), (stale, 7), (broken, 7), (real_cross_file_finding(), 8), (results_frame(), 8), (closing, 5)]
@@ -129,9 +128,9 @@ def main() -> None:
     listing.append(listing[-2])  # ffmpeg drops the last duration unless the file is named again
     (out / "frames.txt").write_text("\n".join(listing), encoding="utf-8")
     command = ["ffmpeg", "-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", "frames.txt"]
-    command += ["-vf", "fps=30,format=yuv420p", "-c:v", "libx264", "-movflags", "+faststart", "referee-demo.mp4"]
+    command += ["-vf", "fps=30,format=yuv420p", "-c:v", "libx264", "-movflags", "+faststart", "sayswho-demo.mp4"]
     subprocess.run(command, cwd=out, check=True)
-    print(out / "referee-demo.mp4")
+    print(out / "sayswho-demo.mp4")
 
 
 if __name__ == "__main__":

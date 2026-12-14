@@ -1,10 +1,10 @@
-# Working on Referee
+# Working on SaysWho
 
-Rules for people and coding agents. Referee checks its own pull requests against this file and `docs/adr/`.
+Rules for people and coding agents. SaysWho checks its own pull requests against this file and `docs/adr/`.
 
 ## Structure
 
-- One pipeline: `corpus -> judge -> verify -> report`. The command line, the Action and the evaluation call `referee.check`; none of them repeats a step.
+- One pipeline: `corpus -> judge -> verify -> report`. The command line, the Action and the evaluation call `sayswho.check`; none of them repeats a step.
 - `corpus.py`, `verify.py` and `report.py` never use the network.
 - Only `savant.py` calls SubQ, and only `github.py` calls GitHub.
 - `openai` is the only declared runtime dependency.

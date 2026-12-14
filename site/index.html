@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Referee: your coding agent's rules against your code</title>
+<title>SaysWho: your coding agent's rules against your code</title>
 <meta name="description" content="Reads a whole repository in one request, finds where code and agent rules disagree, and says which side to fix.">
 <style>
   :root { --bg:#faf9f6; --ink:#1a1a1a; --dim:#5f5c55; --line:#dedbd2; --card:#fff; --mark:#0b6e4f; --bad:#a63a2b; }
@@ -34,12 +34,13 @@
 </head>
 <body>
 <main>
-  <h1>Referee</h1>
-  <p class="lead">Your coding agent's rules against your code: who is wrong, with proof. Built on SubQ Savant.</p>
+  <h1>SaysWho</h1>
+  <p class="lead">Your CLAUDE.md says one thing. Your code does another. Says who?</p>
+  <p>Your coding agent's rules against your code: who is wrong, with proof. Built on SubQ Savant.</p>
   <p>Coding agents obey <code>CLAUDE.md</code>, <code>AGENTS.md</code>, ADRs and memory files. Code moves and those
-  files don't, or an agent breaks a rule and nobody notices. Referee reads the whole repository in one request, finds
+  files don't, or an agent breaks a rule and nobody notices. SaysWho reads the whole repository in one request, finds
   every place the two disagree, and says which side to fix.
-  <a href="https://github.com/RonLevTab/referee">Code on GitHub</a>.</p>
+  <a href="https://github.com/RonLevTab/sayswho">Code on GitHub</a>.</p>
 
   <div class="card">
     <h3>The doc is out of date</h3>
@@ -67,16 +68,16 @@
   <p>A 2026 preprint, not yet peer reviewed, found two agents followed an out-of-date instruction file over the code in
   90.1% of choices (<a href="https://arxiv.org/abs/2610.30571">arXiv 2610.30571</a>). We tried to reproduce that on a
   small invented service with headless Claude Sonnet and could not: it was right in all 30 runs, with or without
-  Referee. So we do not claim Referee prevents that harm.</p>
+  SaysWho. So we do not claim SaysWho prevents that harm.</p>
 
   <h2>On every pull request</h2>
-  <p>A coding agent pushes, Referee reviews and fails the check, the agent fixes and pushes again. The rules are read
+  <p>A coding agent pushes, SaysWho reviews and fails the check, the agent fixes and pushes again. The rules are read
   from the base branch, so a pull request cannot pass by editing them. After three failed rounds a person takes over.</p>
   <pre>- uses: actions/checkout@v7
   with:
     ref: ${{ github.event.pull_request.head.sha }}
     fetch-depth: 0
-- uses: RonLevTab/referee@main
+- uses: RonLevTab/sayswho@main
   with:
     subq-api-key: ${{ secrets.SUBQ_API_KEY }}</pre>
 
