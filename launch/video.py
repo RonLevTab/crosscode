@@ -1,136 +1,267 @@
-"""The demo video: still frames of real output, joined by ffmpeg. ``uv run --with pillow python launch/video.py``."""
+"""The demo video: animated text and real output, piped to ffmpeg. ``uv run --with pillow python launch/video.py``.
+
+Every number comes from ``evals/results``; the example issues in ``launch/issues.json`` are written by hand from
+findings the checker confirmed, with nothing that names a project.
+"""
 
 from __future__ import annotations
 
+import argparse
 import json
 import subprocess
-import sys
-import tempfile
-import textwrap
-import tomllib
+from collections.abc import Callable, Iterator
+from dataclasses import dataclass
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).parent.parent
-sys.path.insert(0, str(ROOT / "evals"))
-
-from page import RESULTS, table  # noqa: E402
-from run import SUITE, build_repo, chunks, plant_all  # noqa: E402
-
-SIZE = (1280, 720)
-BG, INK, DIM, GREEN, RED, CARD = "#141412", "#eeece6", "#a19e95", "#5fd3a6", "#ff8d7a", "#1f1e1b"
-FONTS = Path("C:/Windows/Fonts")
-
-
-def font(name: str, size: int) -> ImageFont.FreeTypeFont:
-    return ImageFont.truetype(str(FONTS / name), size)
-
-
-TITLE, BODY, MONO = font("segoeuib.ttf", 54), font("segoeui.ttf", 30), font("consola.ttf", 24)
+RESULTS = ROOT / "evals/results"
+SIZE, FPS, EDGE = 1080, 30, 80
+WIDE = SIZE - 2 * EDGE
+BG, INK, DIM, GREEN, RED, CARD = "#141412", "#eeece6", "#a19e95", "#5fd3a6", "#ff8d7a", "#22211e"
+KINDS = {
+    "gone": "Names a file, command or function that isn't there",
+    "changed": "Describes how the code used to work",
+    "broken": "The code breaks a stated rule",
+    "numbers": "Counts, versions or limits are out of date",
+    "other": "Something else",
+}
 
 
-class Frame:
-    def __init__(self) -> None:
-        self.image = Image.new("RGB", SIZE, BG)
-        self.draw = ImageDraw.Draw(self.image)
-        self.y = 70
-
-    def text(self, value: str, face=BODY, fill: str = INK, width: int = 80, gap: int = 14) -> Frame:
-        for line in value.split("\n"):
-            for piece in textwrap.wrap(line, width, subsequent_indent="  ") or [""]:
-                self.draw.text((80, self.y), piece, font=face, fill=fill)
-                self.y += int(face.size * 1.35)
-        self.y += gap
-        return self
-
-    def code(self, value: str, limit: int = 6) -> Frame:
-        lines = [line[:86] for line in value.split("\n")][:limit]
-        height = len(lines) * 32 + 28
-        self.draw.rounded_rectangle((80, self.y, SIZE[0] - 80, self.y + height), 10, fill=CARD)
-        for number, line in enumerate(lines):
-            self.draw.text((100, self.y + 14 + number * 32), line, font=MONO, fill=INK)
-        self.y += height + 18
-        return self
+def font(size: int, name: str = "segoeui.ttf") -> ImageFont.FreeTypeFont:
+    return ImageFont.truetype(f"C:/Windows/Fonts/{name}", size)
 
 
-def finding(title: str, reason: str, rule: tuple[str, str], code: tuple[str, str]) -> Frame:
-    frame = Frame().text(title, TITLE, RED, 40).text(reason, BODY, INK, 78)
-    return frame.text(rule[0], MONO, DIM, gap=4).code(rule[1], 2).text(code[0], MONO, DIM, gap=4).code(code[1], 4)
+def bold(size: int) -> ImageFont.FreeTypeFont:
+    return font(size, "segoeuib.ttf")
 
 
-def real_cross_file_finding() -> Frame:
-    for path in sorted((RESULTS / "final").glob("deprecated-attribute-whole-*.json")):
-        for found in json.loads(path.read_text(encoding="utf-8"))["findings"]:
+def mono(size: int) -> ImageFont.FreeTypeFont:
+    return font(size, "consola.ttf")
+
+
+def symbols(size: int) -> ImageFont.FreeTypeFont:
+    return font(size, "seguisym.ttf")
+
+
+def wrap(value: str, face: ImageFont.FreeTypeFont, width: float) -> list[str]:
+    lines = []
+    for paragraph in value.split("\n"):
+        line = ""
+        for word in paragraph.split(" "):
+            trial = f"{line} {word}" if line else word
+            if line.strip() and face.getlength(trial) > width:
+                lines.append(line)
+                line = word
+            else:
+                line = trial
+        lines.append(line)
+    return lines
+
+
+def words(value: str, face: ImageFont.FreeTypeFont, fill: str = INK, width: int = WIDE) -> Image.Image:
+    lines = wrap(value, face, width)
+    step = int(face.size * 1.3)
+    image = Image.new("RGBA", (WIDE, step * len(lines) + 8))
+    draw = ImageDraw.Draw(image)
+    for number, line in enumerate(lines):
+        draw.text((0, number * step), line, font=face, fill=fill)
+    return image
+
+
+def card(value: str, face: ImageFont.FreeTypeFont | None = None, fill: str = INK) -> Image.Image:
+    text = words(value, face or mono(30), fill, WIDE - 64)
+    image = Image.new("RGBA", (WIDE, text.height + 44))
+    ImageDraw.Draw(image).rounded_rectangle((0, 0, WIDE - 1, image.height - 1), 16, fill=CARD)
+    image.alpha_composite(text.crop((0, 0, WIDE - 32, text.height)), (32, 22))
+    return image
+
+
+def rows(cells: list[list[str]], columns: list[int], size: int = 34) -> Image.Image:
+    """A table with a header row; each cell wraps inside its column."""
+    face = font(size)
+    widths = [b - a - 24 for a, b in zip(columns, [*columns[1:], WIDE], strict=True)]
+    drawn = [[wrap(cell, face, width) for cell, width in zip(row, widths, strict=True)] for row in cells]
+    step = int(size * 1.3)
+    heights = [step * max(len(lines) for lines in row) + 30 for row in drawn]
+    image = Image.new("RGBA", (WIDE, sum(heights)))
+    draw = ImageDraw.Draw(image)
+    y = 0
+    for number, (row, height) in enumerate(zip(drawn, heights, strict=True)):
+        for lines, x in zip(row, columns, strict=True):
+            for index, line in enumerate(lines):
+                draw.text((x, y + index * step), line, font=face, fill=DIM if number == 0 else INK)
+        y += height
+        draw.line((0, y - 15, WIDE, y - 15), fill=CARD, width=2)
+    return image
+
+
+@dataclass
+class Part:
+    draw: Callable[[float], Image.Image]  # the picture, so many seconds after it appears
+    at: float
+    gap: int = 30
+
+
+def still(image: Image.Image, at: float, gap: int = 30) -> Part:
+    return Part(lambda _: image, at, gap)
+
+
+def counter(total: int, label: str, at: float, fill: str = GREEN) -> Part:
+    def draw(since: float) -> Image.Image:
+        number = words(f"{round(total * ease(since / 1.1)):,}", bold(150), fill)
+        below = words(label, font(40))
+        image = Image.new("RGBA", (WIDE, number.height + below.height - 10))
+        image.alpha_composite(number)
+        image.alpha_composite(below, (0, number.height - 10))
+        return image
+
+    return Part(draw, at, 44)
+
+
+def ease(x: float) -> float:
+    return 1 - (1 - min(max(x, 0.0), 1.0)) ** 3
+
+
+def play(parts: list[Part], seconds: float, footer: Image.Image | None) -> Iterator[Image.Image]:
+    """One scene's frames: the parts stacked in the middle, each sliding in at its moment, all fading out."""
+    heights = [part.draw(99).height for part in parts]
+    top = (SIZE - sum(heights) - sum(part.gap for part in parts[:-1])) // 2
+    for index in range(round(seconds * FPS)):
+        now = index / FPS
+        frame = Image.new("RGB", (SIZE, SIZE), BG)
+        leaving = ease((seconds - now) / 0.3)
+        y = top
+        for part, height in zip(parts, heights, strict=True):
+            arrived = ease((now - part.at) / 0.45)
+            if arrived * leaving > 0:
+                picture = part.draw(now - part.at)
+                mask = picture.getchannel("A").point(lambda a, shown=arrived * leaving: int(a * shown))
+                frame.paste(picture, (EDGE, y + int((1 - arrived) * 34)), mask)
+            y += height + part.gap
+        if footer:
+            frame.paste(footer, (EDGE, SIZE - 70), footer)
+        yield frame
+
+
+def load(path: Path) -> dict:
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def cross_file_finding(folder: Path) -> dict:
+    """A violation whose proof is in another file than the change, as Savant reported it."""
+    for path in sorted(folder.glob("deprecated-attribute-whole-*.json")):
+        for found in load(path)["findings"]:
             if "has_location" in found["code"]["text"]:
-                rule, code = found["rule"], found["code"]
-                reason = "The proof is in another file: deprecated.py marks this attribute as going away."
-                return finding(
-                    "A change that looks harmless",
-                    reason,
-                    (f"{rule['path']} line {rule['line']}", rule["text"]),
-                    (f"{code['path']} line {code['line']}", code["text"].strip()),
-                )
-    raise SystemExit("no cross-file finding in the results")
+                return found
+    raise SystemExit(f"no cross-file finding in {folder}")
 
 
-def results_frame() -> Frame:
-    cases = tomllib.loads((SUITE / "cases.toml").read_text(encoding="utf-8"))["case"]
-    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
-        build_repo(Path(tmp), cases)
-        planted = plant_all(Path(tmp), cases)
-        pieces = len(chunks(Path(tmp)))
-    frame = Frame().text("Does reading everything matter?", TITLE, INK, 40, 30)
-    for number, row in enumerate(table(RESULTS / "final", cases, planted, pieces)):
-        face, fill = (MONO, DIM) if number == 0 else (BODY, GREEN if number == 1 else INK)
-        for x, cell in zip((80, 640, 920), row, strict=True):
-            frame.draw.text((x, frame.y), cell, font=face, fill=fill)
-        frame.y += 56
-    frame.y += 20
-    return frame.text("Right answers on changes planted in pytest's source.", BODY, DIM)
+def scenes(bench: dict, issues: list[str], final: Path) -> list[tuple[list[Part], float]]:
+    found = cross_file_finding(final)
+    rule, code = found["rule"], found["code"]
+    whole, compared = bench["whole"], bench["compared"]
 
-
-def frames() -> list[tuple[Frame, float]]:
-    opening = Frame()
-    opening.y = 180
-    opening.text("Your CLAUDE.md says one thing.", TITLE).text("Your code does another.", TITLE)
-    opening.text("Says who?", TITLE, GREEN, 40, 30)
-    opening.text("SaysWho reads the whole repository in one request and says who is wrong.", BODY, DIM)
-    stale = finding(
-        "The doc is out of date",
-        "ADR 0002 replaced requests with httpx. The agent's rules never heard.",
-        ("CLAUDE.md line 7", "- Call other services with `requests`, through `beanline/http.py`."),
-        ("beanline/http.py line 5", "httpx.post(url, json=body, timeout=10).raise_for_status()"),
-    )
-    broken = finding(
-        "The code breaks the rule",
-        "Money became a float. Telling the agent to copy the code would spread it.",
-        ("CLAUDE.md line 5", "- Money is an integer number of cents. Never use a float for an amount."),
-        ("beanline/loyalty.py line 8", "return total * 0.9"),
-    )
-    closing = Frame()
-    closing.y = 200
-    closing.text("SaysWho", TITLE, GREEN).text("A GitHub Action that fails a pull request until rules and code agree.")
-    closing.text("github.com/RonLevTab/sayswho", MONO, INK, gap=30).text(
-        "Built on SubQ Savant  #BuiltWithSavant", BODY, DIM
-    )
-    return [(opening, 4), (stale, 7), (broken, 7), (real_cross_file_finding(), 8), (results_frame(), 8), (closing, 5)]
+    hook = [
+        still(words("Your CLAUDE.md says one thing.", bold(56)), 0.1),
+        still(words("Your code does another.", bold(56)), 1.0, 60),
+        still(words("Says who?", bold(150), GREEN), 2.1),
+    ]
+    problem = [
+        still(words("Coding agents do what these files say.", bold(48)), 0.1),
+        still(card("CLAUDE.md   AGENTS.md   ADRs   plan.md   memory.md"), 0.8, 60),
+        still(words("When one is out of date, the agent can follow it anyway.", font(44)), 2.0),
+        still(words("In one 2026 preprint study, agents did so 9 times in 10.", font(36), DIM), 3.3),
+    ]
+    how = [
+        still(words("SaysWho reads the whole repository in one request", bold(56)), 0.1, 50),
+        still(card("every rule file + all the code + recent history", font(38)), 1.0, 24),
+        still(words("↓  SubQ Savant, up to 3.3M tokens", font(38), GREEN), 1.9, 24),
+        still(card("which side is wrong, with both lines quoted", font(38)), 2.8, 40),
+        still(words("A quote that is not in git is never shown as proof.", font(34), DIM), 3.8),
+    ]
+    example = [
+        still(words("This change looks harmless.", bold(56), RED), 0.1, 40),
+        still(words(code["path"], mono(28), DIM), 0.8, 8),
+        still(card(code["text"].strip()), 0.8, 40),
+        still(words(f"{rule['path']}, line {rule['line']}", mono(28), DIM), 2.1, 8),
+        still(card(rule["text"].strip()), 2.1, 40),
+        still(words("The proof is in a third file, which marks this attribute as going away.", font(40)), 3.7),
+    ]
+    action = [
+        still(words("As a GitHub Action", bold(56)), 0.1, 50),
+        still(card("✗  SaysWho: failed", symbols(44), RED), 0.9, 30),
+        still(
+            words("The pull request stays red until the code is fixed, or a person accepts the new rule.", font(40)),
+            1.8,
+        ),
+        still(card("✓  SaysWho: passed", symbols(44), GREEN), 3.3),
+    ]
+    ran = [
+        still(words(f"We ran it on {whole['projects']} popular open-source projects.", bold(52)), 0.1, 50),
+        counter(whole["reported"], "disagreements between their rules and their code", 0.9, INK),
+        counter(whole["real"], f"real, out of {whole['checked']} that a second AI checked", 2.9),
+    ]
+    kinds = sorted(bench["kinds"].items(), key=lambda item: -item[1])
+    wrong = [
+        still(words("What was wrong", bold(56)), 0.1, 40),
+        still(rows([["Confirmed", ""], *[[str(n), KINDS[kind]] for kind, n in kinds]], [0, 220], 36), 0.8),
+    ]
+    examples = [still(words("For example", bold(56)), 0.1, 40)]
+    examples += [still(card(text, font(36)), 0.7 + 1.5 * number, 28) for number, text in enumerate(issues)]
+    closing = [
+        still(words("SaysWho", bold(130), GREEN), 0.1),
+        still(words("Your code and your rules disagree. It says who is wrong.", font(44)), 0.8, 60),
+        still(words("github.com/RonLevTab/sayswho", mono(42)), 1.5, 30),
+        still(words("Built on SubQ Savant  #BuiltWithSavant", font(36), DIM), 2.1),
+    ]
+    out = [(hook, 4.2), (problem, 6.3), (how, 6.3), (example, 8.0), (action, 5.5), (ran, 7.5), (wrong, 6.5)]
+    out.append((examples, 2.5 + 2.2 * len(issues)))
+    if compared["projects"] >= 10:  # fewer is too few to compare
+        ways = [["", "Whole repository", "Cut into pieces"]]
+        ways.append(["Reported", *[str(compared[way]["reported"]) for way in ("whole", "pieces")]])
+        ways.append(
+            ["Real, of checked", *[f"{compared[w]['real']}/{compared[w]['checked']}" for w in ("whole", "pieces")]]
+        )
+        same = [
+            still(words("Does reading it all at once matter?", bold(52)), 0.1, 50),
+            still(rows(ways, [0, 360, 660], 36), 0.9, 40),
+            still(words(f"The same {compared['projects']} projects, model and rules.", font(34), DIM), 1.7),
+        ]
+        out.append((same, 6.5))
+    out.append((closing, 5.0))
+    return out
 
 
 def main() -> None:
-    out = ROOT / "runs/video"
-    out.mkdir(parents=True, exist_ok=True)
-    listing = []
-    for number, (frame, seconds) in enumerate(frames()):
-        path = out / f"frame{number}.png"
-        frame.image.save(path)
-        listing += [f"file '{path.name}'", f"duration {seconds}"]
-    listing.append(listing[-2])  # ffmpeg drops the last duration unless the file is named again
-    (out / "frames.txt").write_text("\n".join(listing), encoding="utf-8")
-    command = ["ffmpeg", "-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", "frames.txt"]
-    command += ["-vf", "fps=30,format=yuv420p", "-c:v", "libx264", "-movflags", "+faststart", "sayswho-demo.mp4"]
-    subprocess.run(command, cwd=out, check=True)
-    print(out / "sayswho-demo.mp4")
+    args = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    args.add_argument("--bench", type=Path, default=RESULTS / "bench.json")
+    args.add_argument("--issues", type=Path, default=ROOT / "launch/issues.json")
+    args.add_argument("--final", type=Path, default=RESULTS / "final")
+    args.add_argument("--out", type=Path, default=ROOT / "runs/video/sayswho-demo.mp4")
+    args.add_argument("--stills", type=Path, help="write each scene's last full frame here instead of a video")
+    opts = args.parse_args()
+    footer = words("SaysWho  ·  built on SubQ Savant", font(26), DIM)
+    plan = scenes(load(opts.bench), load(opts.issues), opts.final)
+    footers = [footer] * (len(plan) - 1) + [None]
+    if opts.stills:
+        opts.stills.mkdir(parents=True, exist_ok=True)
+        for number, ((parts, seconds), foot) in enumerate(zip(plan, footers, strict=True)):
+            frames = list(play(parts, seconds, foot))
+            frames[-FPS // 2].save(opts.stills / f"scene{number}.png")
+        return
+    opts.out.parent.mkdir(parents=True, exist_ok=True)
+    command = ["ffmpeg", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{SIZE}x{SIZE}"]
+    command += ["-r", str(FPS), "-i", "-", "-pix_fmt", "yuv420p", "-c:v", "libx264", "-crf", "20"]
+    command += ["-movflags", "+faststart", str(opts.out)]
+    with subprocess.Popen(command, stdin=subprocess.PIPE) as ffmpeg:
+        for (parts, seconds), foot in zip(plan, footers, strict=True):
+            for frame in play(parts, seconds, foot):
+                ffmpeg.stdin.write(frame.tobytes())
+    if ffmpeg.returncode:
+        raise SystemExit(ffmpeg.returncode)
+    print(f"{opts.out}: {sum(seconds for _, seconds in plan):.0f}s")
 
 
 if __name__ == "__main__":

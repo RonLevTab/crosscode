@@ -22,6 +22,7 @@ import json
 import random
 import subprocess
 import time
+from collections import Counter
 from pathlib import Path
 
 from sayswho import check
@@ -201,7 +202,7 @@ def identity(finding: dict) -> str:
 
 
 def verdicts(number: int) -> dict[str, dict]:
-    """What the checker said so far: ``runs/bench/verdicts/NN*.json``, ``{id: {"verdict": "REAL"|...}}``."""
+    """What the checker said so far: ``runs/bench/verdicts/NN*.json``, ``{id: {"verdict": ..., "kind": ...}}``."""
     paths = sorted(OUT.glob(f"verdicts/{number:02}*.json"))
     return {i: v for path in paths for i, v in json.loads(path.read_text(encoding="utf-8")).items()}
 
@@ -235,11 +236,22 @@ def counts(numbers: list[int], way: str) -> dict[str, int]:
     return total
 
 
+def kinds(numbers: list[int]) -> dict[str, int]:
+    """What sort of thing was wrong, for the disagreements confirmed real: each counted once, whichever way found it."""
+    total: Counter[str] = Counter()
+    for number in numbers:
+        everything, chosen, judged = found(number), sample(number), verdicts(number)
+        said = {k: judged[identity(everything[way][k])] for way in chosen for k in chosen[way]}
+        total.update(v["kind"] for v in said.values() if v["verdict"] == "REAL")
+    return dict(total.most_common())
+
+
 def score() -> None:
     read = finished()
     both = [number for number in read if compared(number)]
     result = {
         "whole": {"projects": len(read), **counts(read, "whole")},
+        "kinds": kinds(read),
         "compared": {"projects": len(both), **{way: counts(both, way) for way in WAYS}},
         "cost_usd": round(spent(), 2),
     }
