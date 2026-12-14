@@ -1,0 +1,21 @@
+=== run 1
+beanline, its website:
+right                unsure         15% off beanline/loyalty.py
+right                doc_is_stale   emailed to the kitchen 
+right                doc_is_stale   whole week beanline/reports.py
+$0.0025, 79s, 0 unproven dropped
+
+=== run 2
+beanline, its website:
+right                unsure         15% off beanline/loyalty.py
+right                doc_is_stale   emailed to the kitchen 
+right                doc_is_stale   whole week beanline/reports.py
+$0.0035, 131s, 0 unproven dropped
+
+=== run 3
+beanline, its website:
+right                unsure         15% off beanline/loyalty.py
+right                doc_is_stale   emailed to the kitchen 
+right                doc_is_stale   whole week beanline/reports.py
+$0.0044, 160s, 0 unproven dropped
+

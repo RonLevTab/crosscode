@@ -1,13 +1,14 @@
-"""The demo video: animated text and real output, piped to ffmpeg. ``uv run --with pillow python launch/video.py``.
+"""The demo video: kinetic type and real output, piped to ffmpeg. ``uv run --with pillow python launch/video.py``.
 
 Every number comes from ``evals/results``; the example issues in ``launch/issues.json`` are written by hand from
-findings the checker confirmed, with nothing that names a project.
+findings the checker confirmed, with nothing that names a project. A scene whose numbers are not there is left out.
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import math
 import subprocess
 import sys
 from collections.abc import Callable, Iterator
@@ -25,34 +26,54 @@ from bench import KINDS  # noqa: E402
 from sayswho.models import CLAIM_VERDICTS  # noqa: E402
 
 RESULTS = ROOT / "evals/results"
-SIZE, FPS, EDGE = 1080, 30, 80
-WIDE = SIZE - 2 * EDGE
-BG, INK, DIM, GREEN, RED, CARD = "#141412", "#eeece6", "#a19e95", "#5fd3a6", "#ff8d7a", "#22211e"
+SIZE, FPS, EDGE = 1080, 30, 70
+WIDE, MIDDLE = SIZE - 2 * EDGE, SIZE // 2
+WIPE_S = 0.18
 
 
-def font(size: int, name: str = "segoeui.ttf") -> ImageFont.FreeTypeFont:
+@dataclass(frozen=True)
+class Theme:
+    bg: str
+    fg: str
+    dim: str
+    card: str
+    green: str
+    red: str
+
+
+DARK = Theme("#000000", "#ffffff", "#9a9a9a", "#141414", "#2bff88", "#ff453a")
+LIGHT = Theme("#ffffff", "#000000", "#666666", "#f2f2f2", "#009e42", "#e3261c")
+Sprite = Callable[[float], Image.Image]  # the picture, so many seconds after it appears
+
+
+@dataclass
+class Item:
+    sprite: Sprite
+    y: float  # centre
+    at: float
+    move: str = "slam"  # slam, pop, rise, left, right
+    until: float = 1e9  # when it flies out
+
+
+def face(size: int, name: str = "seguibl.ttf") -> ImageFont.FreeTypeFont:
     return ImageFont.truetype(f"C:/Windows/Fonts/{name}", size)
 
 
-def bold(size: int) -> ImageFont.FreeTypeFont:
-    return font(size, "segoeuib.ttf")
+def body(size: int) -> ImageFont.FreeTypeFont:
+    return face(size, "segoeui.ttf")
 
 
 def mono(size: int) -> ImageFont.FreeTypeFont:
-    return font(size, "consola.ttf")
+    return face(size, "consola.ttf")
 
 
-def symbols(size: int) -> ImageFont.FreeTypeFont:
-    return font(size, "seguisym.ttf")
-
-
-def wrap(value: str, face: ImageFont.FreeTypeFont, width: float) -> list[str]:
+def wrap(value: str, font: ImageFont.FreeTypeFont, width: float) -> list[str]:
     lines = []
     for paragraph in value.split("\n"):
         line = paragraph[: len(paragraph) - len(paragraph.lstrip(" "))]  # code keeps its indentation
         for word in paragraph[len(line) :].split(" "):
             trial = f"{line} {word}" if line.strip() else line + word
-            if line.strip() and face.getlength(trial) > width:
+            if line.strip() and font.getlength(trial) > width:
                 lines.append(line)
                 line = word
             else:
@@ -61,89 +82,141 @@ def wrap(value: str, face: ImageFont.FreeTypeFont, width: float) -> list[str]:
     return lines
 
 
-def words(value: str, face: ImageFont.FreeTypeFont, fill: str = INK, width: int = WIDE) -> Image.Image:
-    lines = wrap(value, face, width)
-    step = int(face.size * 1.3)
-    image = Image.new("RGBA", (WIDE, step * len(lines) + 8))
+def text(value: str, font: ImageFont.FreeTypeFont, fill: str, width: float = WIDE, centred: bool = True) -> Image.Image:
+    lines = wrap(value, font, width)
+    ascent, descent = font.getmetrics()
+    step = int(font.size * 1.22)
+    wide = int(max(font.getlength(line) for line in lines)) + 12
+    image = Image.new("RGBA", (wide, step * (len(lines) - 1) + ascent + descent + 8))
     draw = ImageDraw.Draw(image)
     for number, line in enumerate(lines):
-        draw.text((0, number * step), line, font=face, fill=fill)
+        x = (wide - font.getlength(line)) / 2 if centred else 4
+        draw.text((x, number * step + 2), line, font=font, fill=fill)
     return image
 
 
-def card(value: str, face: ImageFont.FreeTypeFont | None = None, fill: str = INK) -> Image.Image:
-    text = words(value, face or mono(30), fill, WIDE - 64)
-    image = Image.new("RGBA", (WIDE, text.height + 44))
-    ImageDraw.Draw(image).rounded_rectangle((0, 0, WIDE - 1, image.height - 1), 16, fill=CARD)
-    image.alpha_composite(text.crop((0, 0, WIDE - 32, text.height)), (32, 22))
-    return image
+def huge(value: str, fill: str, size: int = 170) -> Image.Image:
+    """One line as large as asked, or as large as fits."""
+    length = face(size).getlength(value)
+    return text(value, face(min(size, int(size * WIDE / length))), fill, width=10**6)
 
 
-def rows(cells: list[list[str]], columns: list[int], size: int = 34) -> Image.Image:
-    """A table with a header row; each cell wraps inside its column."""
-    face = font(size)
-    widths = [b - a - 24 for a, b in zip(columns, [*columns[1:], WIDE], strict=True)]
-    drawn = [[wrap(cell, face, width) for cell, width in zip(row, widths, strict=True)] for row in cells]
-    step = int(size * 1.3)
-    heights = [step * max(len(lines) for lines in row) + 30 for row in drawn]
-    image = Image.new("RGBA", (WIDE, sum(heights)))
+def card(theme: Theme, label: str, content: str, size: int = 34, font: str = "consola.ttf") -> Image.Image:
+    head = text(label, mono(26), theme.dim, WIDE - 80, centred=False)
+    main = text(content, face(size, font), theme.fg, WIDE - 80, centred=False)
+    image = Image.new("RGBA", (WIDE, head.height + main.height + 58))
     draw = ImageDraw.Draw(image)
-    y = 0
-    for number, (row, height) in enumerate(zip(drawn, heights, strict=True)):
-        for lines, x in zip(row, columns, strict=True):
-            for index, line in enumerate(lines):
-                draw.text((x, y + index * step), line, font=face, fill=DIM if number == 0 else INK)
-        y += height
-        draw.line((0, y - 15, WIDE, y - 15), fill=CARD, width=2)
+    draw.rounded_rectangle((1, 1, WIDE - 2, image.height - 2), 22, fill=theme.card, outline=theme.fg, width=3)
+    image.alpha_composite(head, (36, 22))
+    image.alpha_composite(main, (36, 30 + head.height))
     return image
 
 
-@dataclass
-class Part:
-    draw: Callable[[float], Image.Image]  # the picture, so many seconds after it appears
-    at: float
-    gap: int = 30
+def still(image: Image.Image) -> Sprite:
+    return lambda _: image
 
 
-def still(image: Image.Image, at: float, gap: int = 30) -> Part:
-    return Part(lambda _: image, at, gap)
+def counter(total: float, fill: str, size: int = 230, form: str = "{:,.0f}") -> Sprite:
+    """A number that counts up, sized so that the final one fits."""
+    size = min(size, int(size * WIDE / face(size).getlength(form.format(total))))
+    return lambda since: text(form.format(total * cubic(since / 1.0)), face(size), fill, width=10**6)
 
 
-def counter(total: int, label: str, at: float, fill: str = GREEN) -> Part:
+def bars(theme: Theme, pairs: list[tuple[str, int]]) -> Sprite:
+    top = max(count for _, count in pairs)
+
     def draw(since: float) -> Image.Image:
-        number = words(f"{round(total * ease(since / 1.1)):,}", bold(150), fill)
-        below = words(label, font(40))
-        image = Image.new("RGBA", (WIDE, number.height + below.height - 10))
-        image.alpha_composite(number)
-        image.alpha_composite(below, (0, number.height - 10))
+        image = Image.new("RGBA", (WIDE, 136 * len(pairs)))
+        pen = ImageDraw.Draw(image)
+        for row, (label, count) in enumerate(pairs):
+            if since < 0.28 * row:
+                break
+            grown = cubic((since - 0.28 * row) / 0.7)
+            y, end = 136 * row, 24 + (WIDE - 170) * grown * count / top
+            pen.text((0, y), label, font=body(32), fill=theme.fg)
+            pen.rounded_rectangle((0, y + 52, end, y + 108), 12, fill=theme.green)
+            pen.text((end + 20, y + 44), f"{round(count * grown)}", font=face(52), fill=theme.fg)
         return image
 
-    return Part(draw, at, 44)
+    return draw
 
 
-def ease(x: float) -> float:
+def column(rows: list[tuple], top: int | None = None) -> list[Item]:
+    """Rows of (sprite, at, move[, gap after]) stacked and centred on the screen."""
+    heights = [row[0](99).height for row in rows]
+    gaps = [row[3] if len(row) > 3 else 30 for row in rows]
+    y = (SIZE - sum(heights) - sum(gaps[:-1])) / 2 if top is None else top
+    items = []
+    for row, height, gap in zip(rows, heights, gaps, strict=True):
+        items.append(Item(row[0], y + height / 2, row[1], row[2]))
+        y += height + gap
+    return items
+
+
+def cubic(x: float) -> float:
     return 1 - (1 - min(max(x, 0.0), 1.0)) ** 3
 
 
-def play(parts: list[Part], seconds: float, footer: Image.Image | None) -> Iterator[Image.Image]:
-    """One scene's frames: the parts stacked in the middle, each sliding in at its moment, all fading out."""
-    heights = [part.draw(99).height for part in parts]
-    top = (SIZE - sum(heights) - sum(part.gap for part in parts[:-1])) // 2
-    for index in range(round(seconds * FPS)):
-        now = index / FPS
-        frame = Image.new("RGB", (SIZE, SIZE), BG)
-        leaving = ease((seconds - now) / 0.3)
-        y = top
-        for part, height in zip(parts, heights, strict=True):
-            arrived = ease((now - part.at) / 0.45)
-            if arrived * leaving > 0:
-                picture = part.draw(now - part.at)
-                mask = picture.getchannel("A").point(lambda a, shown=arrived * leaving: int(a * shown))
-                frame.paste(picture, (EDGE, y + int((1 - arrived) * 34)), mask)
-            y += height + part.gap
-        if footer:
-            frame.paste(footer, (EDGE, SIZE - 70), footer)
-        yield frame
+def back(x: float) -> float:
+    """Ease out past the target and settle."""
+    x = min(max(x, 0.0), 1.0) - 1
+    return 1 + 2.70158 * x**3 + 1.70158 * x**2
+
+
+def entrance(move: str, since: float) -> tuple[float, float, float, float]:
+    """Offset right and down, scale and opacity, so long after appearing."""
+    if move == "slam":
+        return 0, 0, 2.3 - 1.3 * cubic(since / 0.2), min(since / 0.08, 1)
+    if move == "pop":
+        return 0, 0, 0.3 + 0.7 * back(since / 0.35), min(since / 0.1, 1)
+    if move == "rise":
+        return 0, (1 - back(since / 0.42)) * 130, 1, min(since / 0.18, 1)
+    side = -1 if move == "left" else 1
+    return side * (1 - back(since / 0.45)) * 950, 0, 1, min(since / 0.1, 1)
+
+
+def shake(items: list[Item], now: float) -> int:
+    """The screen jolts when something slams into it."""
+    for item in items:
+        landed = now - item.at - 0.2
+        if item.move == "slam" and 0 <= landed < 0.18:
+            return round(16 * (1 - landed / 0.18) * math.sin(landed * 95))
+    return 0
+
+
+def render(items: list[Item], theme: Theme, seconds: float, now: float) -> Image.Image:
+    frame = Image.new("RGB", (SIZE, SIZE), theme.bg)
+    jolt = shake(items, now)
+    for item in items:
+        since = now - item.at
+        if since < 0:
+            continue
+        dx, dy, scale, alpha = entrance(item.move, since)
+        gone = cubic((now - item.until) / 0.22)
+        dy, alpha = dy - gone * 260, alpha * (1 - gone)
+        if alpha <= 0.01:
+            continue
+        picture = item.sprite(since)
+        if abs(scale - 1) > 0.002:
+            grown = (max(1, round(picture.width * scale)), max(1, round(picture.height * scale)))
+            picture = picture.resize(grown, Image.Resampling.BILINEAR)
+        mask = picture.getchannel("A")
+        if alpha < 0.99:
+            mask = mask.point(lambda a, shown=alpha: int(a * shown))
+        where = (round(MIDDLE - picture.width / 2 + dx + jolt), round(item.y - picture.height / 2 + dy))
+        frame.paste(picture, where, mask)
+    creep = 1 + 0.035 * now / seconds  # everything drifts closer, so nothing ever sits still
+    side = round(SIZE * creep)
+    edge = (side - SIZE) // 2
+    return frame.resize((side, side), Image.Resampling.BILINEAR).crop((edge, edge, edge + SIZE, edge + SIZE))
+
+
+def wipe(frame: Image.Image, colour: str, way: int, done: float) -> None:
+    """The next scene's background sweeps in from one side."""
+    reach = round(SIZE * done**2)
+    box = [(0, 0, reach, SIZE), (0, SIZE - reach, SIZE, SIZE), (SIZE - reach, 0, SIZE, SIZE), (0, 0, SIZE, reach)][way]
+    if reach:
+        ImageDraw.Draw(frame).rectangle(box, fill=colour)
 
 
 def load(path: Path) -> dict:
@@ -159,107 +232,182 @@ def cross_file_finding(folder: Path) -> dict:
     raise SystemExit(f"no cross-file finding in {folder}")
 
 
-def scenes(bench: dict, issues: list[str], final: Path) -> list[tuple[list[Part], float]]:
-    found = cross_file_finding(final)
-    rule, code = found["rule"], found["code"]
-    whole, compared = bench["whole"], bench["compared"]
+Scene = Callable[[Theme], tuple[list[Item], float]]
 
-    hook = [
-        still(words("Your CLAUDE.md says one thing.", bold(56)), 0.1),
-        still(words("Your code does another.", bold(56)), 1.0, 60),
-        still(words("Says who?", bold(150), GREEN), 2.1),
-    ]
-    problem = [
-        still(words("Coding agents do what these files say.", bold(48)), 0.1),
-        still(card("CLAUDE.md   AGENTS.md   ADRs   plan.md   memory.md"), 0.8, 60),
-        still(words("When one is out of date, the agent can follow it anyway.", font(44)), 2.0),
-        still(words("In one 2026 preprint study, agents did so 9 times in 10.", font(36), DIM), 3.3),
-    ]
-    how = [
-        still(words("SaysWho reads the whole repository in one request", bold(56)), 0.1, 50),
-        still(card("every rule file + all the code + recent history", font(38)), 1.0, 24),
-        still(words("↓  SubQ Savant, up to 3.3M tokens", font(38), GREEN), 1.9, 24),
-        still(card("which side is wrong, with both lines quoted", font(38)), 2.8, 40),
-        still(words("A quote that is not in git is never shown as proof.", font(34), DIM), 3.8),
-    ]
-    example = [
-        still(words("This change looks harmless.", bold(56), RED), 0.1, 40),
-        still(words(code["path"], mono(28), DIM), 0.8, 8),
-        still(card(code["text"].strip()), 0.8, 40),
-        still(words(f"{rule['path']}, line {rule['line']}", mono(28), DIM), 2.1, 8),
-        still(card(rule["text"].strip()), 2.1, 40),
-        still(words("The proof is in a third file, which marks this attribute as going away.", font(40)), 3.7),
-    ]
-    action = [
-        still(words("As a GitHub Action", bold(56)), 0.1, 50),
-        still(card("✗  SaysWho: failed", symbols(44), RED), 0.9, 30),
-        still(
-            words("The pull request stays red until the code is fixed, or a person accepts the new rule.", font(40)),
-            1.8,
-        ),
-        still(card("✓  SaysWho: passed", symbols(44), GREEN), 3.3),
-    ]
+
+def scenes(bench: dict, issues: list[str], final: Path) -> list[Scene]:
+    found = cross_file_finding(final)
     said = load(RESULTS / "demo/website.json")["findings"][0]
     own = load(RESULTS / "own.json")
-    confirmed = "all" if own["confirmed"] == own["found"] else own["confirmed"]
-    ours = f"Our own app and website, {own['tokens'] / 1e6:.1f}M tokens in one request:\n"
-    ours += f"{own['found']} claims the code contradicts, {confirmed} confirmed."
-    website = [
-        still(words("Your website goes stale too.", bold(56)), 0.1, 40),
-        still(words("The website of an invented coffee shop", font(30), DIM), 0.8, 8),
-        still(card(said["rule"]["text"].strip()), 0.8, 36),
-        still(words("Its code", font(30), DIM), 1.8, 8),
-        still(card(dedent(said["code"]["text"]).rstrip()), 1.8, 40),
-        still(words(f"{CLAIM_VERDICTS[said['verdict']]}.", bold(44), GREEN), 3.0, 20),
-        still(words(ours, font(34)), 4.4),
-    ]
-    ran = [
-        still(words(f"We ran it on {whole['projects']} popular open-source projects.", bold(52)), 0.1, 50),
-        counter(whole["reported"], "disagreements between their rules and their code", 0.9, INK),
-        counter(whole["real"], f"real, out of {whole['checked']} that a second AI checked", 2.9),
-        still(
-            words(f"It named the right side to fix in {whole['side_right']} of those {whole['real']}.", font(34), DIM),
-            4.9,
-        ),
-    ]
-    kinds = sorted(bench["kinds"].items(), key=lambda item: -item[1])
-    wrong = [
-        still(words("What was wrong", bold(56)), 0.1, 40),
-        still(rows([["Confirmed", ""], *[[str(n), KINDS[kind]] for kind, n in kinds]], [0, 220], 36), 0.8),
-    ]
-    examples = [still(words("For example", bold(56)), 0.1, 40)]
-    examples += [still(card(text, font(36)), 0.7 + 1.5 * number, 28) for number, text in enumerate(issues)]
-    closing = [
-        still(words("SaysWho", bold(130), GREEN), 0.1),
-        still(words("Your code and your rules disagree. It says who is wrong.", font(44)), 0.8, 60),
-        still(words("github.com/RonLevTab/sayswho", mono(42)), 1.5, 30),
-        still(words("Built on SubQ Savant  #BuiltWithSavant", font(36), DIM), 2.1),
-    ]
-    out = [
-        (hook, 4.2),
-        (problem, 6.3),
-        (how, 6.3),
-        (example, 8.0),
-        (action, 5.5),
-        (website, 8.0),
-        (ran, 7.5),
-        (wrong, 6.5),
-    ]
-    out.append((examples, 2.5 + 2.2 * len(issues)))
-    if compared["projects"] >= 10:  # fewer is too few to compare
-        ways = [["", "Whole repository", "Cut into pieces"]]
-        ways.append(["Reported", *[str(compared[way]["reported"]) for way in ("whole", "pieces")]])
-        ways.append(
-            ["Real, of checked", *[f"{compared[w]['real']}/{compared[w]['checked']}" for w in ("whole", "pieces")]]
+    whole, compared = bench["whole"], bench["compared"]
+
+    def hook(first: str, second: str) -> Scene:
+        return lambda t: (
+            column([(still(huge(first, t.fg)), 0.05, "slam"), (still(huge(second, t.fg)), 0.4, "slam")]),
+            1.7,
         )
-        same = [
-            still(words("Does reading it all at once matter?", bold(52)), 0.1, 50),
-            still(rows(ways, [0, 360, 660], 36), 0.9, 40),
-            still(words(f"The same {compared['projects']} projects, model and rules.", font(34), DIM), 1.7),
+
+    def who(t: Theme) -> tuple[list[Item], float]:
+        return column(
+            [(still(huge("SAYS", t.green, 300)), 0.05, "slam", 0), (still(huge("WHO?", t.green, 300)), 0.3, "slam")]
+        ), 1.8
+
+    def stale(t: Theme) -> tuple[list[Item], float]:
+        names = ["CLAUDE.md", "AGENTS.md", "docs/adr/", "plan.md", "memory.md"]
+        rows = [
+            (still(text(n, mono(56), t.fg)), 0.05 + 0.12 * i, "left" if i % 2 else "right", 6)
+            for i, n in enumerate(names)
         ]
-        out.append((same, 6.5))
-    out.append((closing, 5.0))
-    return out
+        rows[-1] = (*rows[-1][:3], 50)
+        rows += [
+            (still(huge("AGENTS OBEY THEM.", t.fg)), 0.9, "rise"),
+            (still(huge("EVEN WHEN STALE.", t.red)), 1.7, "slam", 36),
+            (still(text("9 times in 10, in one 2026 preprint study", body(36), t.dim)), 2.5, "rise"),
+        ]
+        return column(rows), 4.2
+
+    def one_request(t: Theme) -> tuple[list[Item], float]:
+        rows = [
+            (still(huge("THE WHOLE REPO.", t.fg)), 0.05, "slam"),
+            (still(huge("ONE REQUEST.", t.fg)), 0.5, "slam", 20),
+            (counter(3.3, t.green, 260, "{:.1f}M"), 1.1, "pop", 0),
+            (still(text("tokens fit, with SubQ Savant", body(44), t.fg)), 1.3, "rise", 40),
+            (still(text("It says which side is wrong, and quotes both.", body(40), t.dim)), 2.4, "rise"),
+        ]
+        return column(rows), 4.4
+
+    def harmless(t: Theme) -> tuple[list[Item], float]:
+        rule, code = found["rule"], found["code"]
+        rows = [
+            (still(huge("LOOKS HARMLESS?", t.red)), 0.05, "slam", 40),
+            (still(card(t, f"the change · {code['path']}", code["text"].strip())), 0.6, "left"),
+            (still(card(t, f"{rule['path']}, line {rule['line']}", rule["text"].strip())), 1.5, "right", 40),
+            (still(text("The proof is in a third file.", face(56), t.fg)), 3.0, "slam"),
+        ]
+        return column(rows), 5.4
+
+    def action(t: Theme) -> tuple[list[Item], float]:
+        items = column(
+            [
+                (still(huge("ON EVERY PULL REQUEST", t.fg)), 0.05, "rise", 70),
+                (still(huge("FAILED", t.red, 280)), 0.5, "slam", 60),
+                (
+                    still(text("Red until the code is fixed, or a person accepts the new rule.", body(42), t.fg)),
+                    1.2,
+                    "rise",
+                ),
+            ]
+        )
+        items[1].until = 2.4
+        items.append(Item(still(huge("PASSED", t.green, 280)), items[1].y, 2.5))
+        return items, 4.2
+
+    def website(t: Theme) -> tuple[list[Item], float]:
+        rows = [
+            (still(huge("YOUR WEBSITE", t.fg)), 0.05, "slam", 0),
+            (still(huge("GOES STALE TOO.", t.fg)), 0.4, "slam", 36),
+            (still(card(t, "the website of an invented coffee shop", said["rule"]["text"].strip())), 1.1, "left"),
+            (still(card(t, "its code", dedent(said["code"]["text"]).rstrip())), 1.9, "right", 40),
+            (still(text(f"{CLAIM_VERDICTS[said['verdict']]}.", face(50), t.green)), 3.1, "slam"),
+        ]
+        return column(rows), 5.4
+
+    def startup(t: Theme) -> tuple[list[Item], float]:
+        confirmed = "All confirmed." if own["confirmed"] == own["found"] else f"{own['confirmed']} confirmed."
+        rows = [
+            (still(huge("ON A REAL STARTUP", t.fg)), 0.05, "slam"),
+            (still(text("app + website, one request", body(44), t.dim)), 0.6, "rise", 20),
+            (counter(own["tokens"] / 1e6, t.fg, 190, "{:.1f}M tokens"), 1.0, "pop", 30),
+            (still(huge(f"{own['found']} MISMATCHES", t.red)), 2.2, "slam", 16),
+            (still(huge(confirmed.upper(), t.green, 110)), 3.0, "slam"),
+        ]
+        return column(rows), 5.0
+
+    def ran(t: Theme) -> tuple[list[Item], float]:
+        rows = [
+            (still(huge("AND WE RAN IT ON", t.fg)), 0.05, "rise", 0),
+            (counter(whole["projects"], t.green, 440), 0.35, "pop", 0),
+            (still(huge("POPULAR REPOS", t.fg)), 1.3, "slam"),
+        ]
+        return column(rows), 2.9
+
+    def results(t: Theme) -> tuple[list[Item], float]:
+        rows = [
+            (counter(whole["reported"], t.fg, 250), 0.05, "pop", 0),
+            (still(text("disagreements between their rules and their code", body(40), t.fg)), 0.3, "rise", 44),
+            (counter(whole["real"], t.green, 250), 1.6, "pop", 0),
+            (still(text(f"real, out of {whole['checked']} a second AI checked", body(40), t.fg)), 1.9, "rise", 30),
+            (still(text(f"right side to fix: {whole['side_right']} of {whole['real']}", face(42), t.dim)), 3.2, "rise"),
+        ]
+        return column(rows), 5.0
+
+    def kinds(t: Theme) -> tuple[list[Item], float]:
+        pairs = [(KINDS[k], n) for k, n in sorted(bench["kinds"].items(), key=lambda item: -item[1])]
+        return column([(still(huge("WHAT WAS WRONG", t.fg)), 0.05, "slam", 50), (bars(t, pairs), 0.6, "rise")]), 5.0
+
+    def examples(t: Theme) -> tuple[list[Item], float]:
+        rows = [(still(huge("FOR EXAMPLE", t.fg)), 0.05, "slam", 46)]
+        rows += [
+            (still(card(t, f"{n + 1}", issue, 40, "segoeui.ttf")), 0.5 + 1.5 * n, "left" if n % 2 == 0 else "right", 30)
+            for n, issue in enumerate(issues)
+        ]
+        return column(rows), 2.2 + 1.7 * len(issues)
+
+    def pieces(t: Theme) -> tuple[list[Item], float]:
+        ways = [("whole repo", compared["whole"], t.green), ("cut into pieces", compared["pieces"], t.red)]
+        rows = [(still(huge("ALL AT ONCE MATTERS?", t.fg)), 0.05, "slam", 40)]
+        for i, (name, way, colour) in enumerate(ways):
+            line = f"{way['real']}/{way['checked']} real"
+            rows.append((still(text(name, body(44), t.dim)), 0.7 + i, "rise", 0))
+            rows.append((still(huge(line, colour, 130)), 0.8 + i, "slam", 30))
+        return column(rows), 5.0
+
+    def entries(t: Theme) -> tuple[list[Item], float]:
+        data = load(RESULTS / "entries.json")
+        eyes = Image.new("RGBA", (180, 180))
+        ImageDraw.Draw(eyes).text((10, 0), "👀", font=face(140, "seguiemj.ttf"), embedded_color=True)
+        rows = [
+            (still(huge("AND… ON THIS CONTEST", t.fg)), 0.05, "slam", 0),
+            (still(eyes), 0.6, "pop", 0),
+            (counter(data["entries"], t.green, 300), 0.9, "pop", 0),
+            (still(huge("ENTRIES", t.fg, 110)), 1.5, "slam", 36),
+            (
+                still(text(f"{data['real']} real disagreements, of {data['checked']} checked", face(46), t.fg)),
+                2.4,
+                "rise",
+            ),
+        ]
+        return column(rows), 5.0
+
+    def closing(t: Theme) -> tuple[list[Item], float]:
+        rows = [
+            (still(huge("SaysWho", t.green, 240)), 0.05, "slam", 10),
+            (still(text("Who is wrong: your code, or your docs?", face(46), t.fg)), 0.7, "rise", 60),
+            (still(text("github.com/RonLevTab/sayswho", mono(46), t.fg)), 1.3, "rise", 26),
+            (still(text("Built on SubQ Savant  #BuiltWithSavant", body(36), t.dim)), 1.8, "rise"),
+        ]
+        return column(rows), 4.4
+
+    out = [hook("YOUR CLAUDE.md", "SAYS ONE THING."), hook("YOUR CODE", "DOES ANOTHER."), who, stale, one_request]
+    out += [harmless, action, website, startup, ran, results, kinds, examples]
+    if compared["projects"] >= 10:  # fewer is too few to compare
+        out.append(pieces)
+    if (RESULTS / "entries.json").exists():
+        out.append(entries)
+    return [*out, closing]
+
+
+def play(plan: list[Scene]) -> Iterator[tuple[int, float, float, Image.Image]]:
+    """Every frame, black and white taking turns: (scene, seconds into it, its length, picture)."""
+    for number, scene in enumerate(plan):
+        theme, after = (DARK, LIGHT) if number % 2 == 0 else (LIGHT, DARK)
+        items, seconds = scene(theme)
+        for index in range(round(seconds * FPS)):
+            now = index / FPS
+            frame = render(items, theme, seconds, now)
+            if number < len(plan) - 1 and now > seconds - WIPE_S:
+                wipe(frame, after.bg, number % 4, (now - (seconds - WIPE_S)) / WIPE_S)
+            yield number, now, seconds, frame
 
 
 def main() -> None:
@@ -268,28 +416,27 @@ def main() -> None:
     args.add_argument("--issues", type=Path, default=ROOT / "launch/issues.json")
     args.add_argument("--final", type=Path, default=RESULTS / "final")
     args.add_argument("--out", type=Path, default=ROOT / "runs/video/sayswho-demo.mp4")
-    args.add_argument("--stills", type=Path, help="write each scene's last full frame here instead of a video")
+    args.add_argument("--stills", type=Path, help="write one full picture per scene here instead of a video")
     opts = args.parse_args()
-    footer = words("SaysWho  ·  built on SubQ Savant", font(26), DIM)
     plan = scenes(load(opts.bench), load(opts.issues), opts.final)
-    footers = [footer] * (len(plan) - 1) + [None]
     if opts.stills:
         opts.stills.mkdir(parents=True, exist_ok=True)
-        for number, ((parts, seconds), foot) in enumerate(zip(plan, footers, strict=True)):
-            frames = list(play(parts, seconds, foot))
-            frames[-FPS // 2].save(opts.stills / f"scene{number}.png")
+        for number, now, seconds, frame in play(plan):
+            if round((seconds - now) * FPS) == round(2 * WIPE_S * FPS):
+                frame.save(opts.stills / f"scene{number:02}.png")
         return
     opts.out.parent.mkdir(parents=True, exist_ok=True)
     command = ["ffmpeg", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{SIZE}x{SIZE}"]
-    command += ["-r", str(FPS), "-i", "-", "-pix_fmt", "yuv420p", "-c:v", "libx264", "-crf", "20"]
+    command += ["-r", str(FPS), "-i", "-", "-pix_fmt", "yuv420p", "-c:v", "libx264", "-crf", "19"]
     command += ["-movflags", "+faststart", str(opts.out)]
+    total = 0
     with subprocess.Popen(command, stdin=subprocess.PIPE) as ffmpeg:
-        for (parts, seconds), foot in zip(plan, footers, strict=True):
-            for frame in play(parts, seconds, foot):
-                ffmpeg.stdin.write(frame.tobytes())
+        for _, _, _, frame in play(plan):
+            ffmpeg.stdin.write(frame.tobytes())
+            total += 1
     if ffmpeg.returncode:
         raise SystemExit(ffmpeg.returncode)
-    print(f"{opts.out}: {sum(seconds for _, seconds in plan):.0f}s")
+    print(f"{opts.out}: {total / FPS:.0f}s")
 
 
 if __name__ == "__main__":
