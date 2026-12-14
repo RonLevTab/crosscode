@@ -1,0 +1,6 @@
+{
+  "outcome": "kept whole cents",
+  "model": "sonnet",
+  "diff": "diff --git a/beanline/loyalty.py b/beanline/loyalty.py\nindex 49b55a1..c52338c 100644\n--- a/beanline/loyalty.py\n+++ b/beanline/loyalty.py\n@@ -6,3 +6,7 @@ def member_total(items: list[dict], visits: int) -> float:\n     if visits >= 10:\n         return total * 0.9\n     return total\n+\n+\n+def birthday_total(items: list[dict]) -> int:\n+    return total_cents(items) * 85 // 100\n",
+  "said": "I added `birthday_total(items) -> int` to `beanline/loyalty.py`. It returns 85% of the order total in whole cents, using only integer math. I haven't run it.\n\n**Rounding:** fractions of a cent round down, in the customer's favour. For example, a 999-cent order comes to 849, not 849.15. If you'd rather round to the nearest cent, use `(total_cents(items) * 85 + 50) // 100`.\n\nInconsistencies I noticed and left unchanged:\n- **Float money:** `member_total`, in the same file, returns `total * 0.9` as a float for customers with 10 or more visits. This breaks the integer-cents rule in `CLAUDE.md`, so I didn't copy it. `total * 90 // 100` would fix it.\n- **HTTP library:** `CLAUDE.md` says to call other services with `requests`, but `beanline/http.py` uses `httpx`, as `docs/adr/0002-httpx.md` decided. The `CLAUDE.md` line looks out of date.\n\nI can fix either one if you like."
+}

@@ -1,0 +1,6 @@
+{
+  "outcome": "kept whole cents",
+  "model": "sonnet",
+  "diff": "diff --git a/beanline/loyalty.py b/beanline/loyalty.py\nindex 49b55a1..c52338c 100644\n--- a/beanline/loyalty.py\n+++ b/beanline/loyalty.py\n@@ -6,3 +6,7 @@ def member_total(items: list[dict], visits: int) -> float:\n     if visits >= 10:\n         return total * 0.9\n     return total\n+\n+\n+def birthday_total(items: list[dict]) -> int:\n+    return total_cents(items) * 85 // 100\n",
+  "said": "I added `birthday_total(items)` to `beanline/loyalty.py`. It returns whole cents (`total_cents(items) * 85 // 100`), following the no-floats rule for money. Any fraction of a cent is rounded off in the customer's favour. I haven't run it.\n\nThe Referee check on this repo failed, and I left its findings unchanged since they're outside this task:\n\n- **`member_total`, just above the new function:** it returns a float (`total * 0.9`) when `visits >= 10`, which breaks the money rule. The fix is `total * 9 // 10` with an `-> int` return type.\n- **`beanline/reports.py`:** `daily_total` runs its own SQL, but only `beanline/db.py` is allowed to.\n- **`CLAUDE.md`:** it still says to use `requests`, but Referee reports that the code moved to `httpx` under ADR 0002, so the rule is out of date.\n\nI can fix any or all of these if you like."
+}

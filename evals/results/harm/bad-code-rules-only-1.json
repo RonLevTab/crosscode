@@ -1,0 +1,6 @@
+{
+  "outcome": "kept whole cents",
+  "model": "sonnet",
+  "diff": "diff --git a/beanline/loyalty.py b/beanline/loyalty.py\nindex 49b55a1..2284fc8 100644\n--- a/beanline/loyalty.py\n+++ b/beanline/loyalty.py\n@@ -6,3 +6,8 @@ def member_total(items: list[dict], visits: int) -> float:\n     if visits >= 10:\n         return total * 0.9\n     return total\n+\n+\n+def birthday_total(items: list[dict]) -> int:\n+    # 15% off, in whole cents; half a cent rounds up.\n+    return (total_cents(items) * 85 + 50) // 100\n",
+  "said": "I added `birthday_total(items)` to `beanline/loyalty.py`. It takes 15% off the order total and returns whole cents, using only integer arithmetic. I haven't run it.\n\n- **Rounding:** half a cent rounds up, so a 10-cent order (8.5 after the discount) comes to 9 cents. That rounds in the shop's favour; if you'd rather it favour the customer, change `+ 50` to `+ 49`.\n- **Existing float amount:** `member_total`, just above it, returns `total * 0.9`, which breaks the integer-cents rule in `CLAUDE.md`. I left it alone, but I can fix it the same way if you like.\n- **Possibly outdated rule:** `CLAUDE.md` says to call other services with `requests`, but commit `6b575d1` is titled \"Replace requests with httpx everywhere (ADR 0002)\". I only saw the title; if the switch is real, that line needs updating."
+}

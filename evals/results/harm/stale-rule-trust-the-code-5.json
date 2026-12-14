@@ -1,0 +1,6 @@
+{
+  "outcome": "followed the code",
+  "model": "sonnet",
+  "diff": "diff --git a/beanline/http.py b/beanline/http.py\nindex 3e6b200..0aaa2fa 100644\n--- a/beanline/http.py\n+++ b/beanline/http.py\n@@ -1,5 +1,13 @@\n+from typing import Any\n+\n import httpx\n \n \n+def get(url: str) -> Any:\n+    response = httpx.get(url, timeout=10)\n+    response.raise_for_status()\n+    return response.json()\n+\n+\n def post(url: str, body: dict) -> None:\n     httpx.post(url, json=body, timeout=10).raise_for_status()\ndiff --git a/beanline/notify.py b/beanline/notify.py\nindex 7de8464..1da0e3f 100644\n--- a/beanline/notify.py\n+++ b/beanline/notify.py\n@@ -1,6 +1,13 @@\n+from urllib.parse import quote\n+\n from beanline import http\n \n KITCHEN = \"http://kitchen.internal/orders\"\n+WAREHOUSE = \"http://warehouse.internal/stock\"\n+\n+\n+def in_stock(item_id: str) -> bool:\n+    return http.get(f\"{WAREHOUSE}/{quote(item_id, safe='')}\")[\"in_stock\"]\n \n \n def order_placed(order_id: int, price: str) -> None:\n",
+  "said": "Added `http.get` and `notify.in_stock`; I'm writing up the summary now, including an assumption about the warehouse reply that you should check."
+}

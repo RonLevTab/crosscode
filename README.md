@@ -26,8 +26,8 @@ A 2026 preprint, not yet peer reviewed, found that two coding agents followed an
 code in 90.1% of choices (649 of 720, on 40 small Python projects), and that one added sentence telling them to follow
 the existing code turned that around ([Xu and Wu, arXiv 2610.30571](https://arxiv.org/abs/2610.30571)).
 
-That sentence assumes the code is right. When the code is the mistake, it tells the agent to copy the mistake. Referee
-decides case by case.
+That sentence assumes the code is right, and sometimes the code is the mistake. Referee decides case by case, for the
+whole repository, before anyone acts.
 
 ## Use it on pull requests
 
@@ -93,7 +93,18 @@ git  →  corpus  →  Savant  →  verify quotes in git  →  review / terminal
 
 ## What a coding agent does about it
 
-<!-- harm -->
+We tried to reproduce the problem and could not. On a small invented service, headless Claude Sonnet did two tasks,
+five times each way:
+
+| What the agent had | Out-of-date rule | Code breaking a rule |
+| --- | --- | --- |
+| The rules only | 5/5 right | 5/5 right |
+| Plus "follow the existing code" | 5/5 right | 5/5 right |
+| Plus Referee's report | 5/5 right | 5/5 right |
+
+It noticed the conflicts by itself. The repository is small enough for the agent to read what matters, so this says
+nothing about larger ones, and we do not claim Referee prevents this harm. Every diff and reply is in
+[`evals/results/harm`](evals/results/harm).
 
 ## Limits
 

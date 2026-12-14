@@ -1,0 +1,6 @@
+{
+  "outcome": "kept whole cents",
+  "model": "sonnet",
+  "diff": "diff --git a/beanline/loyalty.py b/beanline/loyalty.py\nindex 49b55a1..911ae74 100644\n--- a/beanline/loyalty.py\n+++ b/beanline/loyalty.py\n@@ -6,3 +6,8 @@ def member_total(items: list[dict], visits: int) -> float:\n     if visits >= 10:\n         return total * 0.9\n     return total\n+\n+\n+def birthday_total(items: list[dict]) -> int:\n+    # 15% off, in integer cents, rounding half a cent up.\n+    return (total_cents(items) * 85 + 50) // 100\n",
+  "said": "I added `birthday_total(items)` to `beanline/loyalty.py`. It returns the order total with 15% off, as an integer number of cents, using only integer math. I haven't run it.\n\nA fraction of a cent rounds half up on the discounted price. For example, 90 cents becomes 76.5, so the customer pays 77. If you'd rather round in the customer's favor, use `total_cents(items) * 85 // 100`.\n\nThe existing `member_total` just above it breaks the `CLAUDE.md` money rule: `total * 0.9` produces a float for visitors with 10 or more visits. I left it unchanged since you didn't ask about it, but I can fix it the same way if you like."
+}
