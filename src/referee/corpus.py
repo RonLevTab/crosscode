@@ -109,7 +109,10 @@ class Corpus:
 
     @property
     def tokens(self) -> int:
-        return (len(self.repo) + len(self.change)) // 4
+        """A guess: code runs about four characters to a token, Hebrew and other scripts about one."""
+        text = self.repo + self.change
+        other = len(text) - len(text.encode("ascii", "ignore"))
+        return (len(text) - other) // 4 + other
 
     @property
     def cache_key(self) -> str:
