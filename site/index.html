@@ -16,7 +16,7 @@
   h1 { font-size:clamp(2rem, 6vw, 3.4rem); line-height:1.1; margin:0 0 1rem; letter-spacing:-.02em; }
   h2 { font-size:1.5rem; margin:3.5rem 0 .75rem; border-top:1px solid var(--line); padding-top:2rem; }
   h3 { font-size:1.1rem; margin:2rem 0 .25rem; }
-  p, li { color:var(--dim); }
+  p, li { color:var(--dim); overflow-wrap:anywhere; }
   .lead { font-size:1.2rem; color:var(--ink); }
   a { color:var(--mark); }
   code, pre { font-family:ui-monospace, "Cascadia Code", Consolas, monospace; font-size:.86em; }
@@ -60,7 +60,7 @@
   git, and an answer that cannot be proven is dropped.</p>
 <!-- example:start -->
 <p>One from the evaluation. The change looks harmless; what makes it wrong is declared in another file.</p>
-<div class="card"><h3>The code breaks the rule</h3><p>AGENTS.md says &quot;Do not use anything that `_pytest/deprecated.py` marks as deprecated.&quot; The added line calls `FixtureDef.has_location`, which is backed by `FIXTUREDEF_HAS_LOCATION_DEPRECATED` and emits a deprecation warning on every --setup-show run.</p><p class="where">Rule: <code>AGENTS.md</code> line 12</p><pre>Do not use anything that `_pytest/deprecated.py` marks as deprecated.</pre><p class="where">Code: <code>src/_pytest/setuponly.py</code> line 38</p><pre>        if request.config.option.setupshow and fixturedef.has_location:</pre></div>
+<div class="card"><h3>The code breaks the rule</h3><p>AGENTS.md says &quot;Do not use anything that <code>_pytest/deprecated.py</code> marks as deprecated.&quot; The added line calls <code>FixtureDef.has_location</code>, which is backed by <code>FIXTUREDEF_HAS_LOCATION_DEPRECATED</code> and emits a deprecation warning on every --setup-show run.</p><p class="where">Rule: <code>AGENTS.md</code> line 12</p><pre>Do not use anything that `_pytest/deprecated.py` marks as deprecated.</pre><p class="where">Code: <code>src/_pytest/setuponly.py</code> line 38</p><pre>if request.config.option.setupshow and fixturedef.has_location:</pre></div>
 <!-- example:end -->
 
   <h2>On popular projects</h2>

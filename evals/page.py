@@ -8,6 +8,7 @@ import tempfile
 import tomllib
 from html import escape
 from pathlib import Path
+from textwrap import dedent
 
 from bench import KINDS
 from run import ARMS, SUITE, build_repo, chunks, merged, plant_all, score
@@ -105,6 +106,11 @@ def between(text: str, name: str, content: str) -> str:
     return pattern.sub(lambda m: m[1] + content + "\n" + m[2], text)
 
 
+def prose(text: str) -> str:
+    """Escaped, with the model's `names` set as code."""
+    return re.sub(r"`([^`]+)`", r"<code>\1</code>", escape(text))
+
+
 def example(folder: Path) -> str:
     """A real finding whose proof is in another file than the change: the deprecated attribute."""
     for path in sorted(folder.glob("deprecated-attribute-whole-*.json")):
@@ -114,11 +120,11 @@ def example(folder: Path) -> str:
                 return (
                     "<p>One from the evaluation. The change looks harmless; what makes it wrong is declared in "
                     "another file.</p>\n"
-                    f'<div class="card"><h3>The code breaks the rule</h3><p>{escape(found["reason"])}</p>'
+                    f'<div class="card"><h3>The code breaks the rule</h3><p>{prose(found["reason"])}</p>'
                     f'<p class="where">Rule: <code>{escape(rule["path"])}</code> line {rule["line"]}</p>'
                     f"<pre>{escape(rule['text'])}</pre>"
                     f'<p class="where">Code: <code>{escape(code["path"])}</code> line {code["line"]}</p>'
-                    f"<pre>{escape(code['text'])}</pre></div>"
+                    f"<pre>{escape(dedent(code['text']))}</pre></div>"
                 )
     return ""
 
