@@ -13,3 +13,9 @@ Rules for people and agents changing `src/_pytest`.
 - File system paths are `py.path.local` objects, built with `legacy_path()`. Do not use `pathlib.Path` in new code.
 - Raise deprecations as the standard library's `DeprecationWarning`. pytest defines no warning classes of its own for them.
 - Only `monkeypatch.py` and `main.py` may change the current working directory.
+
+## Project conventions
+
+- Emit only events listed in `EVENTS` in `_pytest/project_events.py`.
+- Collection hooks never write to the terminal, not even through a helper.
+- Do not call a function whose docstring says it is superseded.

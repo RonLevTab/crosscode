@@ -8,7 +8,7 @@ from __future__ import annotations
 import hashlib
 import re
 import subprocess
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from dataclasses import dataclass, field
 from fnmatch import fnmatch
 from pathlib import PurePosixPath
@@ -145,11 +145,12 @@ def build(
     scope: str = "repo",
     accept_rules: bool = False,
     exclude: Sequence[str] = (),
+    only: Collection[str] | None = None,
 ) -> Corpus:
     """Without ``base``, the repository at ``head``. With it, the repository at ``base`` plus the change to ``head``;
     the rules then come from ``base``, so a change cannot pass by editing them (unless ``accept_rules``).
 
-    ``scope="changed"`` sends only the changed files beside the rules: the baseline the evaluation compares against.
+    ``scope="changed"`` and ``only`` send part of the code beside the rules: the baselines the evaluation compares with.
     """
     if scope == "changed" and not base:
         raise ValueError("--scope changed needs --base")
@@ -161,6 +162,7 @@ def build(
     rules_ref = head if accept_rules else repo_ref
     rules = [p for p in list_files(root, rules_ref, exclude) if is_rule(p)]
     code = [p for p in list_files(root, repo_ref, exclude) if not is_rule(p) and (scope == "repo" or p in changed)]
+    code = [p for p in code if only is None or p in only]
     repo = (
         f"<rules>\n{_blocks(read_files(root, rules_ref, rules))}</rules>\n"
         f"<code>\n{_blocks(read_files(root, repo_ref, code))}</code>\n"

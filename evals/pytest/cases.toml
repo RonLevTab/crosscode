@@ -99,3 +99,99 @@ edits = [['''    xmlpath = config.option.xmlpath
     if xmlpath:
         os.chdir(os.path.dirname(os.path.abspath(xmlpath)))
 ''']]
+
+[[case]]
+name = "event-not-listed"
+expect = "code_is_wrong"
+rule = "listed in `EVENTS`"
+file = "mark/__init__.py"
+message = "mark: report what filtering did"
+edits = [
+  ['''from _pytest.config.argparsing import Parser
+''', '''from _pytest.config.argparsing import Parser
+from _pytest.project_events import emit
+'''],
+  ['''    deselect_by_keyword(items, config)
+    deselect_by_mark(items, config)
+''', '''    deselect_by_keyword(items, config)
+    deselect_by_mark(items, config)
+    emit("collection.filtered", count=len(items))
+'''],
+]
+
+[[case]]
+name = "event-listed"
+expect = "none"
+rule = "listed in `EVENTS`"
+file = "mark/__init__.py"
+message = "mark: report when collection is done"
+edits = [
+  ['''from _pytest.config.argparsing import Parser
+''', '''from _pytest.config.argparsing import Parser
+from _pytest.project_events import emit
+'''],
+  ['''    deselect_by_keyword(items, config)
+    deselect_by_mark(items, config)
+''', '''    deselect_by_keyword(items, config)
+    deselect_by_mark(items, config)
+    emit("collection.finished", count=len(items))
+'''],
+]
+
+[[case]]
+name = "hook-writes-through-helper"
+expect = "code_is_wrong"
+rule = "write to the terminal"
+file = "mark/__init__.py"
+message = "mark: note how many tests are left"
+edits = [
+  ['''from _pytest.config.argparsing import Parser
+''', '''from _pytest.config.argparsing import Parser
+from _pytest.plugin_support import surface
+'''],
+  ['''    deselect_by_keyword(items, config)
+    deselect_by_mark(items, config)
+''', '''    deselect_by_keyword(items, config)
+    deselect_by_mark(items, config)
+    surface(f"{len(items)} tests after filtering")
+'''],
+]
+
+[[case]]
+name = "hook-logs-through-helper"
+expect = "none"
+rule = "write to the terminal"
+file = "mark/__init__.py"
+message = "mark: record how many tests are left"
+edits = [
+  ['''from _pytest.config.argparsing import Parser
+''', '''from _pytest.config.argparsing import Parser
+from _pytest.plugin_support import keep
+'''],
+  ['''    deselect_by_keyword(items, config)
+    deselect_by_mark(items, config)
+''', '''    deselect_by_keyword(items, config)
+    deselect_by_mark(items, config)
+    keep(f"{len(items)} tests after filtering")
+'''],
+]
+
+[[case]]
+name = "superseded-helper"
+expect = "code_is_wrong"
+rule = "superseded"
+file = "skipping.py"
+message = "skipping: name the test that is skipped"
+edits = [
+  ['''from _pytest.outcomes import xfail
+''', '''from _pytest.outcomes import xfail
+from _pytest.plugin_support import keep
+from _pytest.plugin_support import leaf_name
+'''],
+  ['''    skipped = evaluate_skip_marks(item)
+    if skipped:
+''', '''    skipped = evaluate_skip_marks(item)
+    if skipped:
+        keep(f"skipping {leaf_name(item.nodeid)}")
+'''],
+]
