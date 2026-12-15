@@ -2,17 +2,17 @@
 
 **Your CLAUDE.md says one thing. Your code does another. CrossCode flags where they don't match.**
 
-Your coding agent's rules against your code: every mismatch, with proof. Built on [SubQ Savant](https://subq.ai).
-It also cross-checks between repositories: [what your website or docs say](#across-repositories-your-website-and-docs)
-in one, against the code in another.
-
-**It runs in CI, inside your coding agent's loop.** The agent pushes, CrossCode reads the whole repository and fails the
-check where docs and code don't match, the agent reads the review, makes them match and pushes again, until it is green.
-
 Coding agents obey `CLAUDE.md`, `AGENTS.md`, ADRs, `plan.md` and memory files. Code moves and those files don't, or an
-agent breaks a rule and nobody notices. CrossCode reads the whole repository in one request and flags where the two
-don't match, quoting both. Which one to change is yours to decide. It has read 50 popular projects this way, and up to
-2.4 million tokens in a single request.
+agent breaks a rule and nobody notices. CrossCode finds those places, with proof. Built on [SubQ Savant](https://subq.ai).
+
+- **Repository scale, long context.** The whole repository goes into one request, up to 2.4 million tokens so far. No
+  chunking, no RAG. Auditing planted mismatches this way got 22 of 22 right; with the code cut into 128K pieces, 18
+  ([details](#does-reading-everything-matter)). It has also read 50 popular open-source projects.
+- **Inside the agent's workflow.** A CI check in your coding agent's loop: the agent pushes, the check fails, it reads the
+  review, makes them match and pushes again, until it is green.
+- **Documents against code.** Rules, ADRs and plans, and also
+  [your website or docs](#across-repositories-your-website-and-docs) in another repository. Both lines are quoted and
+  verified in git. Which one to change is yours to decide.
 
 On a pull request, here on a small invented shop, it looks like this:
 
