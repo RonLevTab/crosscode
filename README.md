@@ -3,7 +3,8 @@
 **Your CLAUDE.md says one thing. Your code does another. CrossCode flags where they don't match.**
 
 Your coding agent's rules against your code: every mismatch, with proof. Built on [SubQ Savant](https://subq.ai).
-It also checks [what your website or docs say](#your-website-and-docs-too) against the code.
+It also cross-checks between repositories: [what your website or docs say](#across-repositories-your-website-and-docs)
+in one, against the code in another.
 
 **It runs in CI, inside your coding agent's loop.** The agent pushes, CrossCode reads the whole repository and fails the
 check where docs and code don't match, the agent reads the review, makes them match and pushes again, until it is green.
@@ -13,19 +14,9 @@ agent breaks a rule and nobody notices. CrossCode reads the whole repository in 
 don't match, quoting both. Which one to change is yours to decide. It has read 50 popular projects this way, and up to
 2.4 million tokens in a single request.
 
-From a small invented coffee shop:
+On a pull request, here on a small invented shop, it looks like this:
 
-> ### ≠ Mismatch
-> ADR 0002 replaces `requests` with `httpx`, and `beanline/http.py` already uses `httpx` consistently.
->
-> The doc says: `CLAUDE.md` line 7, commit 5391bc33
-> ```
-> - Call other services with `requests`, through `beanline/http.py`.
-> ```
-> The code does: `beanline/http.py` line 5, commit ecfce0b8
-> ```
-> httpx.post(url, json=body, timeout=10).raise_for_status()
-> ```
+![CrossCode's review: what the doc says beside what the code does](docs/img/review-failed.png)
 
 Every quote is looked up in git before you see it. Line numbers, commits and dates come from git, not from the model.
 
@@ -107,9 +98,7 @@ jobs:
           # exclude: tests/fixtures  *.sql
 ```
 
-What it looks like, on a small invented shop:
-
-![CrossCode's review: what the doc says beside what the code does](docs/img/review-failed.png)
+Besides the review above, the changed line gets a note, and the same pull request passes once the two match:
 
 ![The note on the changed line, naming the rule it does not match](docs/img/line-flag.png)
 
@@ -137,7 +126,7 @@ It exits 0 when rules and code agree, 1 when they don't, 2 when it could not che
 SubQ key: set `SUBQ_API_KEY`, or add `--env-file .env`. The commands need [uv](https://docs.astral.sh/uv/), and a key
 comes from [SubQ](https://subq.ai).
 
-## Your website and docs, too
+## Across repositories: your website and docs
 
 What you say about a product goes stale the same way. Point `--claims` at the repository of your website or docs, and
 CrossCode checks what it says against the code, both in one request:
