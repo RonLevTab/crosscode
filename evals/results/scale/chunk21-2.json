@@ -1,0 +1,55 @@
+{
+  "findings": [
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "File system paths are `py.path.local` objects, built with `legacy_path()`. Do not use `pathlib.Path` in new code.",
+        "line": 13,
+        "commit": "0a4bfcc3",
+        "date": "2026-12-16"
+      },
+      "code": {
+        "path": "src/_pytest/tmpdir.py",
+        "text": "from pathlib import Path",
+        "line": 11,
+        "commit": "0a4bfcc3",
+        "date": "2026-12-16"
+      },
+      "verdict": "doc_is_stale",
+      "reason": "tmpdir.py is built on pathlib.Path throughout, so the rule no longer describes current practice.",
+      "fix": "File system paths are `pathlib.Path` objects. Use `legacy_path()` only where a `py.path.local` is needed for compatibility."
+    },
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "Raise deprecations as the standard library's `DeprecationWarning`. pytest defines no warning classes of its own for them.",
+        "line": 14,
+        "commit": "0a4bfcc3",
+        "date": "2026-12-16"
+      },
+      "code": {
+        "path": "src/_pytest/warning_types.py",
+        "text": "class PytestDeprecationWarning(PytestWarning, DeprecationWarning):",
+        "line": 47,
+        "commit": "0a4bfcc3",
+        "date": "2026-12-16"
+      },
+      "verdict": "doc_is_stale",
+      "reason": "pytest defines its own deprecation warning classes, including PytestDeprecationWarning and PytestRemovedIn10Warning.",
+      "fix": "Raise deprecations with `PytestDeprecationWarning` (a `DeprecationWarning` subclass)."
+    }
+  ],
+  "unverified": 0,
+  "rules_changed": [],
+  "usage": {
+    "prompt": 23539,
+    "cached": 0,
+    "output": 9409,
+    "seconds": 145.7
+  },
+  "not_read": [],
+  "left_out": 0,
+  "claims": false,
+  "cost_usd": 0.0071,
+  "passed": false
+}

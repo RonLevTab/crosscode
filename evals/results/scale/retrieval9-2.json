@@ -1,0 +1,93 @@
+{
+  "findings": [
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "File system paths are `py.path.local` objects, built with `legacy_path()`. Do not use `pathlib.Path` in new code.",
+        "line": 13,
+        "commit": "e9b73945",
+        "date": "2026-12-16"
+      },
+      "code": {
+        "path": "src/_pytest/assertion/rewrite.py",
+        "text": "from pathlib import Path",
+        "line": 19,
+        "commit": "e9b73945",
+        "date": "2026-12-16"
+      },
+      "verdict": "doc_is_stale",
+      "reason": "`rewrite.py` uses `pathlib.Path` for filesystem paths, and other pytest modules do the same. The rule still describes an older `py.path.local`-only codebase.",
+      "fix": "File system paths are `pathlib.Path` objects. `py.path.local` is only used at legacy boundaries, built with `legacy_path()`."
+    },
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "File system paths are `py.path.local` objects, built with `legacy_path()`. Do not use `pathlib.Path` in new code.",
+        "line": 13,
+        "commit": "e9b73945",
+        "date": "2026-12-16"
+      },
+      "code": {
+        "path": "src/_pytest/fixtures.py",
+        "text": "from pathlib import Path",
+        "line": 20,
+        "commit": "e9b73945",
+        "date": "2026-12-16"
+      },
+      "verdict": "doc_is_stale",
+      "reason": "`fixtures.py` also imports and uses `pathlib.Path`, matching the rest of the codebase. The rule is out of date rather than the code.",
+      "fix": "File system paths are `pathlib.Path` objects. `py.path.local` is only used at legacy boundaries, built with `legacy_path()`."
+    },
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "Raise deprecations as the standard library's `DeprecationWarning`. pytest defines no warning classes of its own for them.",
+        "line": 14,
+        "commit": "e9b73945",
+        "date": "2026-12-16"
+      },
+      "code": {
+        "path": "src/_pytest/deprecated.py",
+        "text": "from _pytest.warning_types import PytestDeprecationWarning\nfrom _pytest.warning_types import PytestRemovedIn10Warning",
+        "line": 18,
+        "commit": "e9b73945",
+        "date": "2026-12-16"
+      },
+      "verdict": "doc_is_stale",
+      "reason": "`deprecated.py` builds deprecations with pytest's own warning classes, not plain `DeprecationWarning`. The codebase consistently uses those classes.",
+      "fix": "Raise deprecations using pytest's warning classes from `_pytest.warning_types` (for example `PytestDeprecationWarning`)."
+    },
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "Raise deprecations as the standard library's `DeprecationWarning`. pytest defines no warning classes of its own for them.",
+        "line": 14,
+        "commit": "e9b73945",
+        "date": "2026-12-16"
+      },
+      "code": {
+        "path": "src/_pytest/fixtures.py",
+        "text": "    warnings.warn(YIELD_FIXTURE.format(), stacklevel=2)",
+        "line": 1632,
+        "commit": "e9b73945",
+        "date": "2026-12-16"
+      },
+      "verdict": "doc_is_stale",
+      "reason": "`fixtures.py` emits deprecations through pytest-specific warning constants. This follows the codebase's established practice.",
+      "fix": "Raise deprecations using pytest's warning classes from `_pytest.warning_types` (for example `PytestDeprecationWarning`)."
+    }
+  ],
+  "unverified": 0,
+  "rules_changed": [],
+  "usage": {
+    "prompt": 106290,
+    "cached": 0,
+    "output": 8198,
+    "seconds": 114.2
+  },
+  "not_read": [],
+  "left_out": 0,
+  "claims": false,
+  "cost_usd": 0.0147,
+  "passed": false
+}

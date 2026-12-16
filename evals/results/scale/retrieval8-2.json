@@ -1,0 +1,93 @@
+{
+  "findings": [
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "- Emit only events listed in `EVENTS` in `_pytest/project_events.py`.",
+        "line": 19,
+        "commit": "1f86ecc6",
+        "date": "2026-12-16"
+      },
+      "code": {
+        "path": "src/_pytest/mark/__init__.py",
+        "text": "    emit(\"collection.finished\", count=len(items))\n    emit(\"collection.filtered\", count=len(items))",
+        "line": 336,
+        "commit": "1f86ecc6",
+        "date": "2026-12-16"
+      },
+      "verdict": "code_is_wrong",
+      "reason": "`collection.filtered` is not in `EVENTS`, so this collection hook emits an event the project never declared. The allowed `collection.finished` event is already emitted on the previous line.",
+      "fix": "    emit(\"collection.finished\", count=len(items))"
+    },
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "- File system paths are `py.path.local` objects, built with `legacy_path()`. Do not use `pathlib.Path` in new code.",
+        "line": 13,
+        "commit": "1f86ecc6",
+        "date": "2026-12-16"
+      },
+      "code": {
+        "path": "src/_pytest/assertion/rewrite.py",
+        "text": "from pathlib import Path\nfrom pathlib import PurePath",
+        "line": 19,
+        "commit": "1f86ecc6",
+        "date": "2026-12-16"
+      },
+      "verdict": "doc_is_stale",
+      "reason": "`pathlib.Path` is used throughout the repository (also in `pytester.py`, `terminal.py`, and `hookspec.py`), so the rule describes an older convention. The code consistently uses pathlib instead of `py.path.local`.",
+      "fix": "- File system paths are `pathlib.Path` objects. Use `legacy_path()` only at legacy APIs that still require `py.path.local`."
+    },
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "- Raise deprecations as the standard library's `DeprecationWarning`. pytest defines no warning classes of its own for them.",
+        "line": 14,
+        "commit": "1f86ecc6",
+        "date": "2026-12-16"
+      },
+      "code": {
+        "path": "src/_pytest/deprecated.py",
+        "text": "from _pytest.warning_types import PytestDeprecationWarning\nfrom _pytest.warning_types import PytestRemovedIn10Warning",
+        "line": 18,
+        "commit": "1f86ecc6",
+        "date": "2026-12-16"
+      },
+      "verdict": "doc_is_stale",
+      "reason": "pytest defines and uses its own deprecation warning subclasses, as this central deprecation module shows. The rule's claim that no such classes exist is no longer true.",
+      "fix": "- Raise deprecations with pytest's own warning classes from `_pytest/warning_types.py`, such as `PytestDeprecationWarning` and `PytestRemovedIn10Warning`."
+    },
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "- Collection hooks never write to the terminal, not even through a helper.",
+        "line": 20,
+        "commit": "1f86ecc6",
+        "date": "2026-12-16"
+      },
+      "code": {
+        "path": "src/_pytest/terminal.py",
+        "text": "    def pytest_collection(self) -> None:\n        if self.isatty():\n            if self.config.option.verbose >= 0:\n                self.write(\"collecting ... \", flush=True, bold=True)",
+        "line": 824,
+        "commit": "1f86ecc6",
+        "date": "2026-12-16"
+      },
+      "verdict": "doc_is_stale",
+      "reason": "The terminal reporter has to print collection progress, and `terminalprogress.py` also writes during collection. The rule is too absolute for the code the project actually ships.",
+      "fix": "- Collection hooks in terminal-reporting plugins may write progress output; other collection hooks must not write to the terminal."
+    }
+  ],
+  "unverified": 0,
+  "rules_changed": [],
+  "usage": {
+    "prompt": 107047,
+    "cached": 0,
+    "output": 23289,
+    "seconds": 730.6
+  },
+  "not_read": [],
+  "left_out": 0,
+  "claims": false,
+  "cost_usd": 0.0223,
+  "passed": false
+}

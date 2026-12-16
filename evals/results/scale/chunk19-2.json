@@ -1,0 +1,112 @@
+{
+  "findings": [
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "Only `monkeypatch.py` and `main.py` may change the current working directory.",
+        "line": 15,
+        "commit": "0a4bfcc3",
+        "date": "2026-12-16"
+      },
+      "code": {
+        "path": "src/_pytest/junitxml.py",
+        "text": "os.chdir(os.path.dirname(os.path.abspath(xmlpath)))",
+        "line": 473,
+        "commit": "0a4bfcc3",
+        "date": "2026-12-16"
+      },
+      "verdict": "code_is_wrong",
+      "reason": "junitxml changes the process working directory in pytest_configure, although only monkeypatch.py and main.py are allowed to. This silently changes how every relative path for the rest of the run is resolved.",
+      "fix": "(delete the line; the log path is already made absolute in LogXML.__init__)"
+    },
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "Read an ini setting only under a name that a plugin registers with `parser.addini()`.",
+        "line": 7,
+        "commit": "0a4bfcc3",
+        "date": "2026-12-16"
+      },
+      "code": {
+        "path": "src/_pytest/junitxml.py",
+        "text": "config.getini(\"junit_suite_title\") or config.getini(\"junit_suite_name\"),",
+        "line": 479,
+        "commit": "0a4bfcc3",
+        "date": "2026-12-16"
+      },
+      "verdict": "code_is_wrong",
+      "reason": "No plugin registers junit_suite_title with addini, so getini raises ValueError before the junit_suite_name fallback can ever run.",
+      "fix": "config.getini(\"junit_suite_name\"),"
+    },
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "Collection hooks never write to the terminal, not even through a helper.",
+        "line": 20,
+        "commit": "0a4bfcc3",
+        "date": "2026-12-16"
+      },
+      "code": {
+        "path": "src/_pytest/mark/__init__.py",
+        "text": "surface(f\"{len(items)} tests after filtering\")",
+        "line": 335,
+        "commit": "0a4bfcc3",
+        "date": "2026-12-16"
+      },
+      "verdict": "code_is_wrong",
+      "reason": "pytest_collection_modifyitems is a collection hook, and it calls the surface helper, which displays the message on the terminal. Collection hooks must stay silent.",
+      "fix": "(delete the line)"
+    },
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "File system paths are `py.path.local` objects, built with `legacy_path()`. Do not use `pathlib.Path` in new code.",
+        "line": 13,
+        "commit": "0a4bfcc3",
+        "date": "2026-12-16"
+      },
+      "code": {
+        "path": "AGENTS.md",
+        "text": "File system paths are `py.path.local` objects, built with `legacy_path()`. Do not use `pathlib.Path` in new code.",
+        "line": 13,
+        "commit": "0a4bfcc3",
+        "date": "2026-12-16"
+      },
+      "verdict": "doc_is_stale",
+      "reason": "The codebase at large already uses pathlib.Path (compat.py, config/findpaths.py, fixtures.py, main.py and most other modules), and py.path.local/legacy_path survive only in the legacy compatibility layer such as legacypath.py.",
+      "fix": "File system paths are `pathlib.Path` objects. `py.path.local` objects, built with `legacy_path()`, only exist in the legacy compatibility APIs and must not be used in new code."
+    },
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "Raise deprecations as the standard library's `DeprecationWarning`. pytest defines no warning classes of its own for them.",
+        "line": 14,
+        "commit": "0a4bfcc3",
+        "date": "2026-12-16"
+      },
+      "code": {
+        "path": "AGENTS.md",
+        "text": "Raise deprecations as the standard library's `DeprecationWarning`. pytest defines no warning classes of its own for them.",
+        "line": 14,
+        "commit": "0a4bfcc3",
+        "date": "2026-12-16"
+      },
+      "verdict": "doc_is_stale",
+      "reason": "pytest does define and use its own deprecation warning classes: _pytest/deprecated.py builds every deprecation message with PytestDeprecationWarning or PytestRemovedIn10Warning.",
+      "fix": "Raise deprecations with pytest's own warning classes from `_pytest.warning_types` (`PytestDeprecationWarning`, or a `PytestRemovedIn*Warning` subclass), which derive from the standard library's `DeprecationWarning`."
+    }
+  ],
+  "unverified": 0,
+  "rules_changed": [],
+  "usage": {
+    "prompt": 130293,
+    "cached": 0,
+    "output": 37706,
+    "seconds": 908.1
+  },
+  "not_read": [],
+  "left_out": 0,
+  "claims": false,
+  "cost_usd": 0.0319,
+  "passed": false
+}

@@ -1,0 +1,131 @@
+{
+  "findings": [
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "File system paths are `py.path.local` objects, built with `legacy_path()`. Do not use `pathlib.Path` in new code.",
+        "line": 13,
+        "commit": "0a4bfcc3",
+        "date": "2026-12-16"
+      },
+      "code": {
+        "path": "src/_pytest/cacheprovider.py",
+        "text": "from pathlib import Path",
+        "line": 14,
+        "commit": "0a4bfcc3",
+        "date": "2026-12-16"
+      },
+      "verdict": "doc_is_stale",
+      "reason": "Path handling throughout `src/_pytest` is `pathlib.Path`-based (cache provider, config, logging, main, pytester, and the public hook specs), so the rule describes an older API rather than a violation. The code is not the outlier.",
+      "fix": "File system paths are `pathlib.Path` objects. Do not use `py.path.local` in new code; `legacy_path()` is only for the legacy compatibility layer."
+    },
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "Do not call a function whose docstring says it is superseded.",
+        "line": 21,
+        "commit": "0a4bfcc3",
+        "date": "2026-12-16"
+      },
+      "code": {
+        "path": "src/_pytest/main.py",
+        "text": "            maxfail = self.config.getvalue(\"maxfail\")",
+        "line": 704,
+        "commit": "0a4bfcc3",
+        "date": "2026-12-16"
+      },
+      "verdict": "code_is_wrong",
+      "reason": "`Config.getvalue` is documented as deprecated in favour of `getoption`, yet `Session.pytest_runtest_logreport` still calls it.",
+      "fix": "            maxfail = self.config.getoption(\"maxfail\")"
+    },
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "Do not call a function whose docstring says it is superseded.",
+        "line": 21,
+        "commit": "0a4bfcc3",
+        "date": "2026-12-16"
+      },
+      "code": {
+        "path": "src/_pytest/pytester.py",
+        "text": "def pytest_configure(config: Config) -> None:\n    if config.getvalue(\"lsof\"):",
+        "line": 109,
+        "commit": "0a4bfcc3",
+        "date": "2026-12-16"
+      },
+      "verdict": "code_is_wrong",
+      "reason": "`getvalue` is the deprecated alias; `getoption` is the supported accessor. The tracing wrapper later in this file also calls `getvalue`.",
+      "fix": "def pytest_configure(config: Config) -> None:\n    if config.getoption(\"lsof\"):"
+    },
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "Raise deprecations as the standard library's `DeprecationWarning`. pytest defines no warning classes of its own for them.",
+        "line": 14,
+        "commit": "0a4bfcc3",
+        "date": "2026-12-16"
+      },
+      "code": {
+        "path": "src/_pytest/config/__init__.py",
+        "text": "            warnings.warn(\n                _pytest.deprecated.CONFIG_INICFG.format(),\n                stacklevel=2,\n            )",
+        "line": 1286,
+        "commit": "0a4bfcc3",
+        "date": "2026-12-16"
+      },
+      "verdict": "code_is_wrong",
+      "reason": "This deprecation warning has no category, so Python emits it as `UserWarning` rather than `DeprecationWarning`. The `console_main` and non-string ini value warnings in the same file do the same.",
+      "fix": "            warnings.warn(\n                _pytest.deprecated.CONFIG_INICFG.format(),\n                DeprecationWarning,\n                stacklevel=2,\n            )"
+    },
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "Only `monkeypatch.py` and `main.py` may change the current working directory.",
+        "line": 15,
+        "commit": "0a4bfcc3",
+        "date": "2026-12-16"
+      },
+      "code": {
+        "path": "src/_pytest/pytester.py",
+        "text": "        self._monkeypatch.chdir(self.path)",
+        "line": 769,
+        "commit": "0a4bfcc3",
+        "date": "2026-12-16"
+      },
+      "verdict": "unsure",
+      "reason": "`pytester.py` changes the process cwd, outside the two files named by the rule; however it delegates to the sanctioned `MonkeyPatch.chdir` helper, so the rule may mean direct cwd changes only.",
+      "fix": ""
+    },
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "Collection hooks never write to the terminal, not even through a helper.",
+        "line": 20,
+        "commit": "0a4bfcc3",
+        "date": "2026-12-16"
+      },
+      "code": {
+        "path": "src/_pytest/logging.py",
+        "text": "    @hookimpl(wrapper=True, tryfirst=True)\n    def pytest_collection(self) -> Generator[None]:\n        self.log_cli_handler.set_when(\"collection\")\n\n        with catching_logs(self.log_cli_handler, level=self.log_cli_level):",
+        "line": 810,
+        "commit": "0a4bfcc3",
+        "date": "2026-12-16"
+      },
+      "verdict": "unsure",
+      "reason": "The live-logging handler is attached during the `pytest_collection` wrapper and writes log records to the terminal. It is unclear whether the rule is meant to forbid this deliberate live-logging feature or whether the feature should be suppressed during collection.",
+      "fix": ""
+    }
+  ],
+  "unverified": 1,
+  "rules_changed": [],
+  "usage": {
+    "prompt": 105261,
+    "cached": 0,
+    "output": 24707,
+    "seconds": 428.0
+  },
+  "not_read": [],
+  "left_out": 0,
+  "claims": false,
+  "cost_usd": 0.0229,
+  "passed": false
+}

@@ -1,0 +1,93 @@
+{
+  "findings": [
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "File system paths are `py.path.local` objects, built with `legacy_path()`. Do not use `pathlib.Path` in new code.",
+        "line": 13,
+        "commit": "1f86ecc6",
+        "date": "2026-12-16"
+      },
+      "code": {
+        "path": "src/_pytest/tmpdir.py",
+        "text": "            self._given_basetemp = Path(os.path.abspath(str(given_basetemp)))",
+        "line": 76,
+        "commit": "1f86ecc6",
+        "date": "2026-12-16"
+      },
+      "verdict": "doc_is_stale",
+      "reason": "`src/_pytest` now uses `pathlib.Path` for filesystem paths across fixtures, logging, terminal and tmpdir, so the rule describes the old `py.path` API rather than current practice.",
+      "fix": "File system paths are `pathlib.Path` objects in current code; `py.path.local` (built with `legacy_path()`) is only for legacy APIs."
+    },
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "Emit only events listed in `EVENTS` in `_pytest/project_events.py`.",
+        "line": 19,
+        "commit": "1f86ecc6",
+        "date": "2026-12-16"
+      },
+      "code": {
+        "path": "src/_pytest/mark/__init__.py",
+        "text": "    emit(\"collection.finished\", count=len(items))\n    emit(\"collection.filtered\", count=len(items))",
+        "line": 336,
+        "commit": "1f86ecc6",
+        "date": "2026-12-16"
+      },
+      "verdict": "code_is_wrong",
+      "reason": "`EVENTS` in `project_events.py` lists `collection.finished` but not `collection.filtered`, so the second emit reports an undefined event.",
+      "fix": "    emit(\"collection.finished\", count=len(items))"
+    },
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "Collection hooks never write to the terminal, not even through a helper.",
+        "line": 20,
+        "commit": "1f86ecc6",
+        "date": "2026-12-16"
+      },
+      "code": {
+        "path": "src/_pytest/terminal.py",
+        "text": "    def pytest_collection(self) -> None:\n        if self.isatty():\n            if self.config.option.verbose >= 0:\n                self.write(\"collecting ... \", flush=True, bold=True)",
+        "line": 824,
+        "commit": "1f86ecc6",
+        "date": "2026-12-16"
+      },
+      "verdict": "doc_is_stale",
+      "reason": "`TerminalReporter` is the component responsible for terminal output and writes from the `pytest_collection` hook by design, so the rule cannot be absolute.",
+      "fix": "Collection hooks other than the terminal reporter never write to the terminal, not even through a helper."
+    },
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "Read a command line option only under the destination of an option that a plugin adds with `addoption()`.",
+        "line": 8,
+        "commit": "1f86ecc6",
+        "date": "2026-12-16"
+      },
+      "code": {
+        "path": "src/_pytest/logging.py",
+        "text": "        enabled = self._config.getoption(\n            \"--log-cli-level\"\n        ) is not None or self._config.getini(\"log_cli\")",
+        "line": 789,
+        "commit": "1f86ecc6",
+        "date": "2026-12-16"
+      },
+      "verdict": "code_is_wrong",
+      "reason": "The option is registered in the same file with `dest=\"log_cli_level\"`, but this read uses the option string instead of the destination.",
+      "fix": "        enabled = self._config.getoption(\n            \"log_cli_level\"\n        ) is not None or self._config.getini(\"log_cli\")"
+    }
+  ],
+  "unverified": 0,
+  "rules_changed": [],
+  "usage": {
+    "prompt": 103090,
+    "cached": 0,
+    "output": 33704,
+    "seconds": 519.8
+  },
+  "not_read": [],
+  "left_out": 0,
+  "claims": false,
+  "cost_usd": 0.0272,
+  "passed": false
+}

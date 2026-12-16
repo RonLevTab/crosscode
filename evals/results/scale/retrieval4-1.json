@@ -1,0 +1,188 @@
+{
+  "findings": [
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "Only `monkeypatch.py` and `main.py` may change the current working directory.",
+        "line": 15,
+        "commit": "0a4bfcc3",
+        "date": "2026-12-16"
+      },
+      "code": {
+        "path": "src/_pytest/_py/path.py",
+        "text": "        error.checked_call(os.chdir, self.strpath)",
+        "line": 1001,
+        "commit": "0a4bfcc3",
+        "date": "2026-12-16"
+      },
+      "verdict": "code_is_wrong",
+      "reason": "`LocalPath.chdir` calls `os.chdir` directly, so a module other than `monkeypatch.py` or `main.py` changes the working directory.",
+      "fix": "        from _pytest.monkeypatch import MonkeyPatch\n\n        MonkeyPatch().chdir(self.strpath)"
+    },
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "Raise deprecations as the standard library's `DeprecationWarning`. pytest defines no warning classes of its own for them.",
+        "line": 14,
+        "commit": "0a4bfcc3",
+        "date": "2026-12-16"
+      },
+      "code": {
+        "path": "src/_pytest/nodes.py",
+        "text": "            from .warning_types import PytestDeprecationWarning\n\n            warnings.warn(\n                PytestDeprecationWarning(",
+        "line": 107,
+        "commit": "0a4bfcc3",
+        "date": "2026-12-16"
+      },
+      "verdict": "code_is_wrong",
+      "reason": "The node-construction deprecation uses pytest's own `PytestDeprecationWarning` instead of the standard `DeprecationWarning`.",
+      "fix": "            warnings.warn(\n                DeprecationWarning("
+    },
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "Raise deprecations as the standard library's `DeprecationWarning`. pytest defines no warning classes of its own for them.",
+        "line": 14,
+        "commit": "0a4bfcc3",
+        "date": "2026-12-16"
+      },
+      "code": {
+        "path": "src/_pytest/config/__init__.py",
+        "text": "            warnings.warn(\n                _pytest.deprecated.CONFIG_INICFG.format(),\n                stacklevel=2,\n            )",
+        "line": 1286,
+        "commit": "0a4bfcc3",
+        "date": "2026-12-16"
+      },
+      "verdict": "code_is_wrong",
+      "reason": "The deprecated `inicfg` property calls `warnings.warn` without a category, so it emits `UserWarning` rather than `DeprecationWarning`.",
+      "fix": "            warnings.warn(\n                _pytest.deprecated.CONFIG_INICFG.format(),\n                DeprecationWarning,\n                stacklevel=2,\n            )"
+    },
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "Raise deprecations as the standard library's `DeprecationWarning`. pytest defines no warning classes of its own for them.",
+        "line": 14,
+        "commit": "0a4bfcc3",
+        "date": "2026-12-16"
+      },
+      "code": {
+        "path": "src/_pytest/config/__init__.py",
+        "text": "    warnings.warn(CONSOLE_MAIN.format(), stacklevel=2)",
+        "line": 308,
+        "commit": "0a4bfcc3",
+        "date": "2026-12-16"
+      },
+      "verdict": "code_is_wrong",
+      "reason": "`console_main` is deprecated but its warning has no category, so it is not a `DeprecationWarning`.",
+      "fix": "    warnings.warn(CONSOLE_MAIN.format(), DeprecationWarning, stacklevel=2)"
+    },
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "File system paths are `py.path.local` objects, built with `legacy_path()`. Do not use `pathlib.Path` in new code.",
+        "line": 13,
+        "commit": "0a4bfcc3",
+        "date": "2026-12-16"
+      },
+      "code": {
+        "path": "src/_pytest/compat.py",
+        "text": "    fn = Path(inspect.getfile(function))",
+        "line": 77,
+        "commit": "0a4bfcc3",
+        "date": "2026-12-16"
+      },
+      "verdict": "doc_is_stale",
+      "reason": "`pathlib.Path` is used throughout the current codebase, while `py.path.local` is now confined to legacy compatibility boundaries.",
+      "fix": "File system paths use `pathlib.Path`; convert to `py.path.local` with `legacy_path()` only at legacy plugin boundaries."
+    },
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "File system paths are `py.path.local` objects, built with `legacy_path()`. Do not use `pathlib.Path` in new code.",
+        "line": 13,
+        "commit": "0a4bfcc3",
+        "date": "2026-12-16"
+      },
+      "code": {
+        "path": "src/_pytest/config/__init__.py",
+        "text": "        dir=pathlib.Path.cwd(),",
+        "line": 395,
+        "commit": "0a4bfcc3",
+        "date": "2026-12-16"
+      },
+      "verdict": "doc_is_stale",
+      "reason": "`pathlib.Path` is used throughout the current codebase, while `py.path.local` is now confined to legacy compatibility boundaries.",
+      "fix": "File system paths use `pathlib.Path`; convert to `py.path.local` with `legacy_path()` only at legacy plugin boundaries."
+    },
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "File system paths are `py.path.local` objects, built with `legacy_path()`. Do not use `pathlib.Path` in new code.",
+        "line": 13,
+        "commit": "0a4bfcc3",
+        "date": "2026-12-16"
+      },
+      "code": {
+        "path": "src/_pytest/legacypath.py",
+        "text": "    def tmpdir(tmp_path: Path) -> LEGACY_PATH:",
+        "line": 306,
+        "commit": "0a4bfcc3",
+        "date": "2026-12-16"
+      },
+      "verdict": "doc_is_stale",
+      "reason": "`pathlib.Path` is used throughout the current codebase, while `py.path.local` is now confined to legacy compatibility boundaries.",
+      "fix": "File system paths use `pathlib.Path`; convert to `py.path.local` with `legacy_path()` only at legacy plugin boundaries."
+    },
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "File system paths are `py.path.local` objects, built with `legacy_path()`. Do not use `pathlib.Path` in new code.",
+        "line": 13,
+        "commit": "0a4bfcc3",
+        "date": "2026-12-16"
+      },
+      "code": {
+        "path": "src/_pytest/main.py",
+        "text": "def pytest_ignore_collect(collection_path: Path, config: Config) -> bool | None:",
+        "line": 440,
+        "commit": "0a4bfcc3",
+        "date": "2026-12-16"
+      },
+      "verdict": "doc_is_stale",
+      "reason": "`pathlib.Path` is used throughout the current codebase, while `py.path.local` is now confined to legacy compatibility boundaries.",
+      "fix": "File system paths use `pathlib.Path`; convert to `py.path.local` with `legacy_path()` only at legacy plugin boundaries."
+    },
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "File system paths are `py.path.local` objects, built with `legacy_path()`. Do not use `pathlib.Path` in new code.",
+        "line": 13,
+        "commit": "0a4bfcc3",
+        "date": "2026-12-16"
+      },
+      "code": {
+        "path": "src/_pytest/nodes.py",
+        "text": "        self.path: pathlib.Path = path",
+        "line": 185,
+        "commit": "0a4bfcc3",
+        "date": "2026-12-16"
+      },
+      "verdict": "doc_is_stale",
+      "reason": "`pathlib.Path` is used throughout the current codebase, while `py.path.local` is now confined to legacy compatibility boundaries.",
+      "fix": "File system paths use `pathlib.Path`; convert to `py.path.local` with `legacy_path()` only at legacy plugin boundaries."
+    }
+  ],
+  "unverified": 0,
+  "rules_changed": [],
+  "usage": {
+    "prompt": 113816,
+    "cached": 113792,
+    "output": 22583,
+    "seconds": 2699.4
+  },
+  "not_read": [],
+  "left_out": 0,
+  "claims": false,
+  "cost_usd": 0.0124,
+  "passed": false
+}

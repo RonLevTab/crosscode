@@ -1,0 +1,74 @@
+{
+  "findings": [
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "Read a command line option only under the destination of an option that a plugin adds with `addoption()`.",
+        "line": 8,
+        "commit": "0a4bfcc3",
+        "date": "2026-12-16"
+      },
+      "code": {
+        "path": "src/_pytest/pytester.py",
+        "text": "        self._method = self._request.config.getoption(\"--runpytest\")",
+        "line": 710,
+        "commit": "0a4bfcc3",
+        "date": "2026-12-16"
+      },
+      "verdict": "code_is_wrong",
+      "reason": "The same file registers `--runpytest` with `dest=\"runpytest\"`, but reads it back through the option string. The rule asks for the destination name.",
+      "fix": "        self._method = self._request.config.getoption(\"runpytest\")"
+    },
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "File system paths are `py.path.local` objects, built with `legacy_path()`. Do not use `pathlib.Path` in new code.",
+        "line": 13,
+        "commit": "0a4bfcc3",
+        "date": "2026-12-16"
+      },
+      "code": {
+        "path": "src/_pytest/nodes.py",
+        "text": "        #: Filesystem path where this node was collected from.\n        self.path: pathlib.Path = path",
+        "line": 184,
+        "commit": "0a4bfcc3",
+        "date": "2026-12-16"
+      },
+      "verdict": "doc_is_stale",
+      "reason": "The path API in this codebase is `pathlib.Path` (for example `Node.path`, `FSCollector.path`, and all of `_pytest/pathlib.py`), with `py.path.local` kept only as a legacy alias. The rule describes the reverse of what the project does.",
+      "fix": "File system paths are `pathlib.Path` objects. Do not use `py.path.local` in new code; `legacy_path()` is only for legacy APIs."
+    },
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "Raise deprecations as the standard library's `DeprecationWarning`. pytest defines no warning classes of its own for them.",
+        "line": 14,
+        "commit": "0a4bfcc3",
+        "date": "2026-12-16"
+      },
+      "code": {
+        "path": "src/_pytest/nodes.py",
+        "text": "            from .warning_types import PytestDeprecationWarning\n\n            warnings.warn(\n                PytestDeprecationWarning(",
+        "line": 107,
+        "commit": "0a4bfcc3",
+        "date": "2026-12-16"
+      },
+      "verdict": "doc_is_stale",
+      "reason": "pytest defines and uses its own warning classes for deprecations, such as `PytestDeprecationWarning` and `PytestRemovedIn10Warning`. The statement that it defines none no longer describes the project.",
+      "fix": "Raise deprecations as `PytestDeprecationWarning` (a subclass of the standard library's `DeprecationWarning`), or `PytestRemovedInXWarning` when a removal version is known."
+    }
+  ],
+  "unverified": 0,
+  "rules_changed": [],
+  "usage": {
+    "prompt": 130387,
+    "cached": 0,
+    "output": 29068,
+    "seconds": 699.9
+  },
+  "not_read": [],
+  "left_out": 0,
+  "claims": false,
+  "cost_usd": 0.0276,
+  "passed": false
+}

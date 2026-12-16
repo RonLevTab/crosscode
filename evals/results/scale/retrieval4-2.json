@@ -1,0 +1,93 @@
+{
+  "findings": [
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "File system paths are `py.path.local` objects, built with `legacy_path()`. Do not use `pathlib.Path` in new code.",
+        "line": 13,
+        "commit": "e9b73945",
+        "date": "2026-12-16"
+      },
+      "code": {
+        "path": "src/_pytest/nodes.py",
+        "text": "self.path: pathlib.Path = path",
+        "line": 185,
+        "commit": "e9b73945",
+        "date": "2026-12-16"
+      },
+      "verdict": "doc_is_stale",
+      "reason": "The pytest core passes `pathlib.Path` objects around for node and config paths, and `legacy_path()` is only used at the legacy compatibility boundary, so the rule describes an old convention.",
+      "fix": "File system paths are `pathlib.Path` objects. Use `legacy_path()` only when exposing the legacy `py.path.local` API."
+    },
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "Raise deprecations as the standard library's `DeprecationWarning`. pytest defines no warning classes of its own for them.",
+        "line": 14,
+        "commit": "e9b73945",
+        "date": "2026-12-16"
+      },
+      "code": {
+        "path": "src/_pytest/nodes.py",
+        "text": "            warnings.warn(\n                PytestDeprecationWarning(",
+        "line": 109,
+        "commit": "e9b73945",
+        "date": "2026-12-16"
+      },
+      "verdict": "doc_is_stale",
+      "reason": "pytest defines `PytestDeprecationWarning` as a `DeprecationWarning` subclass and uses it for its own deprecations, so the rule's claim that it has no warning class is out of date.",
+      "fix": "Raise deprecations as `PytestDeprecationWarning`, pytest's subclass of the standard library's `DeprecationWarning`."
+    },
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "Only `monkeypatch.py` and `main.py` may change the current working directory.",
+        "line": 15,
+        "commit": "e9b73945",
+        "date": "2026-12-16"
+      },
+      "code": {
+        "path": "src/_pytest/_py/path.py",
+        "text": "error.checked_call(os.chdir, self.strpath)",
+        "line": 1001,
+        "commit": "e9b73945",
+        "date": "2026-12-16"
+      },
+      "verdict": "unsure",
+      "reason": "The only cwd change outside the allowed files is in the vendored legacy `py.path` implementation, which the rule may not intend to cover, so it is unclear whether the code or the rule is wrong.",
+      "fix": ""
+    },
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "Read a command line option only under the destination of an option that a plugin adds with `addoption()`.",
+        "line": 8,
+        "commit": "e9b73945",
+        "date": "2026-12-16"
+      },
+      "code": {
+        "path": "src/_pytest/config/__init__.py",
+        "text": "        and (new_args.count(\"--version\") + new_args.count(\"-V\")) == 1",
+        "line": 244,
+        "commit": "e9b73945",
+        "date": "2026-12-16"
+      },
+      "verdict": "unsure",
+      "reason": "The raw `--version`/`-V` check runs before a parser exists, so it cannot use the option destination; it is unclear whether the rule is meant to allow this pre-parse path.",
+      "fix": ""
+    }
+  ],
+  "unverified": 0,
+  "rules_changed": [],
+  "usage": {
+    "prompt": 113815,
+    "cached": 0,
+    "output": 25108,
+    "seconds": 593.8
+  },
+  "not_read": [],
+  "left_out": 0,
+  "claims": false,
+  "cost_usd": 0.0239,
+  "passed": false
+}

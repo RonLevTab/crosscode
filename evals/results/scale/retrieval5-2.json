@@ -1,0 +1,55 @@
+{
+  "findings": [
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "File system paths are `py.path.local` objects, built with `legacy_path()`. Do not use `pathlib.Path` in new code.",
+        "line": 13,
+        "commit": "0a4bfcc3",
+        "date": "2026-12-16"
+      },
+      "code": {
+        "path": "src/_pytest/nodes.py",
+        "text": "        self.path: pathlib.Path = path",
+        "line": 185,
+        "commit": "0a4bfcc3",
+        "date": "2026-12-16"
+      },
+      "verdict": "doc_is_stale",
+      "reason": "pytest's node, config and hook APIs are built on pathlib.Path throughout, and py.path.local survives only as the legacy fspath attribute that the code itself says will be deprecated. The rule describes an older convention.",
+      "fix": "File system paths are `pathlib.Path` objects. The legacy `py.path.local` attribute (`fspath`, built with `legacy_path()`) is kept only for compatibility; do not use it in new code."
+    },
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "Raise deprecations as the standard library's `DeprecationWarning`. pytest defines no warning classes of its own for them.",
+        "line": 14,
+        "commit": "0a4bfcc3",
+        "date": "2026-12-16"
+      },
+      "code": {
+        "path": "src/_pytest/warning_types.py",
+        "text": "class PytestDeprecationWarning(PytestWarning, DeprecationWarning):\n    \"\"\"Warning class for features that will be removed in a future version.\"\"\"",
+        "line": 47,
+        "commit": "0a4bfcc3",
+        "date": "2026-12-16"
+      },
+      "verdict": "doc_is_stale",
+      "reason": "pytest defines its own deprecation classes (PytestDeprecationWarning, PytestRemovedIn10Warning) and uses them consistently for every deprecation in _pytest/deprecated.py. The rule's claim that pytest defines no such classes is out of date.",
+      "fix": "Raise deprecations with pytest's own warning classes from `_pytest/warning_types.py`: `PytestDeprecationWarning`, or `PytestRemovedIn10Warning` for features removed in pytest 10."
+    }
+  ],
+  "unverified": 0,
+  "rules_changed": [],
+  "usage": {
+    "prompt": 104888,
+    "cached": 0,
+    "output": 8976,
+    "seconds": 157.7
+  },
+  "not_read": [],
+  "left_out": 0,
+  "claims": false,
+  "cost_usd": 0.015,
+  "passed": false
+}

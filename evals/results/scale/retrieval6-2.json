@@ -1,0 +1,74 @@
+{
+  "findings": [
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "File system paths are `py.path.local` objects, built with `legacy_path()`. Do not use `pathlib.Path` in new code.",
+        "line": 13,
+        "commit": "0a4bfcc3",
+        "date": "2026-12-16"
+      },
+      "code": {
+        "path": "src/_pytest/tmpdir.py",
+        "text": "from pathlib import Path",
+        "line": 11,
+        "commit": "0a4bfcc3",
+        "date": "2026-12-16"
+      },
+      "verdict": "doc_is_stale",
+      "reason": "The current pytest code uses pathlib.Path throughout, for example tmpdir.py, pytester.py, findpaths.py and legacypath.py. The legacy py.path.local type is kept only for backward compatibility.",
+      "fix": "File system paths are `pathlib.Path` objects. `legacy_path()` is only for backward-compatible APIs, not new code."
+    },
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "Raise deprecations as the standard library's `DeprecationWarning`. pytest defines no warning classes of its own for them.",
+        "line": 14,
+        "commit": "0a4bfcc3",
+        "date": "2026-12-16"
+      },
+      "code": {
+        "path": "src/_pytest/deprecated.py",
+        "text": "from _pytest.warning_types import PytestDeprecationWarning\nfrom _pytest.warning_types import PytestRemovedIn10Warning",
+        "line": 18,
+        "commit": "0a4bfcc3",
+        "date": "2026-12-16"
+      },
+      "verdict": "doc_is_stale",
+      "reason": "pytest defines and consistently uses its own deprecation warning classes, including PytestDeprecationWarning and PytestRemovedIn10Warning. The rule's claim that pytest defines no such classes does not match the codebase.",
+      "fix": "Raise deprecations with pytest's own warning classes (`PytestDeprecationWarning` / `PytestRemovedIn10Warning`), which subclass the standard library's `DeprecationWarning`."
+    },
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "Only `monkeypatch.py` and `main.py` may change the current working directory.",
+        "line": 15,
+        "commit": "0a4bfcc3",
+        "date": "2026-12-16"
+      },
+      "code": {
+        "path": "src/_pytest/_py/path.py",
+        "text": "        error.checked_call(os.chdir, self.strpath)",
+        "line": 1001,
+        "commit": "0a4bfcc3",
+        "date": "2026-12-16"
+      },
+      "verdict": "code_is_wrong",
+      "reason": "LocalPath.chdir calls os.chdir, but the rule allows cwd changes only in monkeypatch.py and main.py. The rest of pytest changes directories through monkeypatch.chdir instead.",
+      "fix": "        raise NotImplementedError(\n            \"changing the working directory is only allowed in monkeypatch.py and main.py\"\n        )"
+    }
+  ],
+  "unverified": 0,
+  "rules_changed": [],
+  "usage": {
+    "prompt": 115464,
+    "cached": 0,
+    "output": 20396,
+    "seconds": 467.1
+  },
+  "not_read": [],
+  "left_out": 0,
+  "claims": false,
+  "cost_usd": 0.0217,
+  "passed": false
+}
