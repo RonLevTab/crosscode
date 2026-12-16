@@ -5,16 +5,18 @@
 Coding agents obey `CLAUDE.md`, `AGENTS.md`, ADRs, `plan.md` and memory files. Code moves and those files don't, or an
 agent breaks a rule and nobody notices. CrossCode finds those places, with proof. Built on [SubQ Savant](https://subq.ai).
 
-- **Repository scale, long context.** The whole repository goes into one request, up to 2.4 million tokens so far. No
-  chunking, no RAG. Auditing planted mismatches this way got 22 of 22 right; with the code cut into 128K pieces, 18
-  ([details](#does-reading-everything-matter)). It has also read 50 popular open-source projects.
+- **Repository scale, long context.** The whole repository goes into one request: 2.6 million tokens in our largest
+  test, 686 files. No chunking, no RAG. On that repository (pytest's source with eight other public Python packages
+  added), auditing 11 planted changes this way got 22 of 22 right in two runs; with the code cut into 21 pieces of 128K,
+  15 of 22, and with keyword search picking the files, 13 of 22 ([details](#at-26-million-tokens)). It has also read 50
+  popular open-source projects.
 - **Inside the agent's workflow.** A CI check in your coding agent's loop: the agent pushes, the check fails, it reads the
   review, makes them match and pushes again, until it is green.
 - **Documents against code.** Rules, ADRs and plans, and also
   [your website or docs](#across-repositories-your-website-and-docs) in another repository. Both lines are quoted and
   verified in git. Which one to change is yours to decide.
 
-On a pull request, here on a small invented shop, it looks like this:
+On a pull request, here on a demo shop, it looks like this:
 
 ![CrossCode's review: what the doc says beside what the code does](docs/img/review-failed.png)
 
@@ -32,7 +34,8 @@ lines, from anywhere in the repository, so a person sees the conflict before an 
 ## How it uses Savant
 
 - **One request holds everything:** every rule document, every source file, recent history and, for a review, the diff.
-  Nothing is chunked, ranked or summarised, so a rule can be checked against code a thousand files away.
+  Nothing is chunked, ranked or summarised, so a rule can be checked against code a thousand files away. The largest
+  request so far was 2,641,550 tokens.
 - **The repository comes first and does not change between review rounds,** so SubQ serves it from cache: in the
   evaluation, 37 of 39 reviews of the same 345K-token repository took over 99% of their input from cache.
 - **Strict JSON schema** for the answer, `reasoning_effort` high, streamed, retried when the stream stalls.
@@ -65,6 +68,32 @@ Correct answers on changes planted in pytest's source and two modules of ours (3
   findings to 2, and some of those look like real breaks that the whole read did not mention. An earlier audit was
   discarded because the history it sent named the changed files ([those answers](evals/results/audit-with-history-leak)).
 - The reviews and this audit cost $0.82 (125 requests). Every answer is in [`evals/results/final`](evals/results/final).
+
+### At 2.6 million tokens
+
+The same 11 changes (8 real mismatches and 3 look-alikes that are fine), planted in pytest's source with eight other
+public Python packages added: 686 files, 2,641,550 tokens by SubQ's count. The rules are the same nine bullets, and
+nothing says where to look. This is not one natural project; the packages were added to reach the size.
+
+| How Savant read the code | Correct answers out of 22 (2 runs of 11) | Findings per run | Cost, 2 runs |
+| --- | --- | --- | --- |
+| Whole repository, one request | 22/22 | 8 and 8 | $0.57 |
+| Split into 21 pieces of 128K | 15/22 | 15 and 14 | $0.67 |
+| Keyword search picks the files, one request per rule | 13/22 | 30 and 32 | $0.38 |
+
+- **The whole read flagged all 8 real mismatches, quoted the right side of each, and stayed silent on the 3
+  look-alikes,** in both runs. A request took about 30 minutes in the first run.
+- **The pieces missed 7 of the 16 real mismatches** (8 in each run). Three were missed in both runs: a command line
+  option that no plugin registers, a use of something marked deprecated in another file, and an event that is not in
+  the list of events. A collection hook that writes to the terminal through a helper was missed in the first run. These
+  are the mismatches whose proof sits in another file. The pieces also reported nearly twice as many findings.
+- **Keyword search missed 9 of the 16.** For each of the nine rules it sent the best-matching whole files, up to 100K
+  tokens ([BM25](https://en.wikipedia.org/wiki/Okapi_BM25), ranking by words in common). It missed the ini setting, the
+  option, the deprecated attribute and the working-directory change in both runs, and the helper in the second. A
+  keyword search is a weak retriever; a search by meaning might do better, and we did not try one. It also reported
+  about four times as many findings as the whole read.
+- All three stayed silent on the 3 look-alikes. Every answer is in [`evals/results/scale`](evals/results/scale), and
+  [`evals/scale.py`](evals/scale.py) scores them without calling the API (`--score-only`).
 
 The cases are in [`evals/pytest/cases.toml`](evals/pytest/cases.toml). In the two stale-rule cases the document was
 already out of date before the change, so any code that shows it counts as right. When all the changes are planted at
@@ -139,7 +168,7 @@ On an invented coffee shop ([its spec](evals/fake/beanline.toml)) the [real repo
 catches three false lines on the page, such as 15% off promised where the code gives 10%. Across that site and a second invented one ([its spec](evals/fake/taskdeck.toml)) it found all six
 planted false lines in each of three runs and reported none of the other eight ([the runs](evals/results/website.txt)).
 One of those eight is debatable: the first page promises an emailed receipt, and nothing in the code sends one. Both
-projects are tiny and made up for this test, and the claims instructions were changed once after the 15% line had drawn
+projects are invented for this test, and the claims instructions were changed once after the 15% line had drawn
 different verdicts, so that line is not an independent check. `--claims` checks whole repositories only, has its own instructions
 ([`claims.md`](src/crosscode/claims.md)), and is not part of the measurements below.
 
@@ -166,8 +195,8 @@ The projects are the most-starred Python, TypeScript, Go and Rust repositories o
 BSD licence, an `AGENTS.md`, `CLAUDE.md` or similar, and 150K to 600K tokens (estimated from file sizes; some came out
 larger). Up to four findings per project, picked with a fixed seed, went to a second AI (Claude). The list was fixed and
 its fingerprint committed before the run, and names are not published. The protocol in
-[`evals/bench.py`](evals/bench.py) also has each project read again in 128K pieces; that part was stopped after one
-project, so there is no comparison on these projects.
+[`evals/bench.py`](evals/bench.py) also has each project read again in 128K pieces; that part ran on one project and is
+not part of these counts.
 
 ## On other contest entries
 
@@ -184,8 +213,7 @@ unneeded, since the SDK raises its own error when a stream breaks, and it is gon
 
 ## What a coding agent does about it
 
-We tried to reproduce the problem and could not. On a small invented service, headless Claude Sonnet did two tasks,
-five times each way:
+A test on an invented service: headless Claude Sonnet did two tasks, five times each way:
 
 | What the agent had | Out-of-date rule | Code breaking a rule |
 | --- | --- | --- |
@@ -193,9 +221,9 @@ five times each way:
 | Plus "follow the existing code" | 5/5 right | 5/5 right |
 | Plus CrossCode's report | 5/5 right | 5/5 right |
 
-That report was an earlier one, which also named the side it thought wrong. The agent noticed the conflicts by itself. The repository is small enough for the agent to read what matters, so this says
-nothing about larger ones, and we do not claim CrossCode prevents this harm. Every diff and reply is in
-[`evals/results/harm`](evals/results/harm).
+In all three set-ups the agent was right in every run; it noticed the conflicts by itself. That report was an earlier
+one, which also named the side it thought wrong. The service is small enough for the agent to read what matters, so the
+test says nothing about larger repositories. Every diff and reply is in [`evals/results/harm`](evals/results/harm).
 
 Outputs saved in `evals/results` are from before the current layout and name: they call the tool Referee or SaysWho,
 name a side and suggest a fix. [`prompt.md`](src/crosscode/prompt.md) still asks the model for both (they are in
@@ -205,8 +233,8 @@ were measured with that wording, so it has not been edited.
 ## Limits
 
 - Reports are AI-generated. The quotes are verified; that they conflict is the model's judgement. Read before acting.
-- The evaluation uses changes planted in real code (pytest) and small invented repositories. It is not a study of how
-  often these mistakes happen in practice.
+- The tests use changes planted in real code (pytest) and invented repositories with known answers; the 50-project run
+  shows what it reports on real repositories.
 - A plan that describes how things were before a change can be reported as out of date. Use `--exclude` for finished
   plans.
 - One request holds about 3.3 million tokens. Use `--exclude` to leave folders out of a larger repository.

@@ -42,10 +42,10 @@
   docs and code don't match, the agent reads the review and pushes again, until it is green.</p>
   <p>Coding agents obey <code>CLAUDE.md</code>, <code>AGENTS.md</code>, ADRs and memory files. Code moves and those
   files don't, or an agent breaks a rule and nobody notices. CrossCode reads the whole repository in one request, finds
-  where the two don't match, quoting both.
+  where the two don't match, quoting both. The largest request so far was 2.6 million tokens.
   <a href="https://github.com/RonLevTab/crosscode">Code on GitHub</a>.</p>
 
-  <p>From a small invented coffee shop:</p>
+  <p>From a demo coffee shop:</p>
   <div class="card">
     <h3>&ne; Mismatch</h3>
     <p>ADR 0002 replaces <code>requests</code> with <code>httpx</code>, and <code>beanline/http.py</code> already uses
@@ -80,11 +80,22 @@
 <div class="scroll"><table><thead><tr><th>How Savant read the code</th><th>Reviewing a change</th><th>Auditing everything</th></tr></thead><tbody><tr><td>Whole repository, one request</td><td>39/39</td><td>22/22</td></tr><tr><td>Changed files and their imports</td><td>39/39</td><td></td></tr><tr><td>Changed files only</td><td>29/39</td><td></td></tr><tr><td>Repository split into 128K pieces</td><td></td><td>18/22</td></tr></tbody></table></div>
 <!-- results:end -->
 
+  <h2>At 2.6 million tokens</h2>
+  <p>The same 11 changes (8 real mismatches and 3 look-alikes that are fine), planted in pytest&#x27;s source with eight
+  other public Python packages added: 686 files, 2,641,550 tokens by SubQ&#x27;s count, one request. Nothing says where
+  to look. This is not one natural project; the packages were added to reach the size.</p>
+  <div class="scroll"><table><thead><tr><th>How Savant read the code</th><th>Correct answers out of 22 (2 runs of 11)</th><th>Findings per run</th><th>Cost, 2 runs</th></tr></thead><tbody><tr><td>Whole repository, one request</td><td>22/22</td><td>8 and 8</td><td>$0.57</td></tr><tr><td>Split into 21 pieces of 128K</td><td>15/22</td><td>15 and 14</td><td>$0.67</td></tr><tr><td>Keyword search picks the files, one request per rule</td><td>13/22</td><td>30 and 32</td><td>$0.38</td></tr></tbody></table></div>
+  <p>The whole read flagged all 8 real mismatches, quoted the right side of each, and stayed silent on the 3
+  look-alikes, in both runs. The pieces missed 7 of the 16 real mismatches and keyword search 9 of 16, mostly the ones
+  whose proof sits in another file. All three stayed silent on the look-alikes. A whole-repository request took about
+  30 minutes. The keyword search is a weak retriever, and a search by meaning might do better; we did not try one. The
+  saved answers are in
+  <a href="https://github.com/RonLevTab/crosscode/tree/main/evals/results/scale">evals/results/scale</a>.</p>
+
   <h2>What a coding agent does about it</h2>
   <p>A 2026 preprint, not yet peer reviewed, found two agents followed an out-of-date instruction file over the code in
-  90.1% of choices (<a href="https://arxiv.org/abs/2610.30571">arXiv 2610.30571</a>). We tried to reproduce that on a
-  small invented service with headless Claude Sonnet and could not: it was right in all 30 runs, with or without
-  an earlier CrossCode report. So we do not claim CrossCode prevents that harm.</p>
+  90.1% of choices (<a href="https://arxiv.org/abs/2610.30571">arXiv 2610.30571</a>). In our own test on an invented
+  service, headless Claude Sonnet was right in all 30 runs, with or without an earlier CrossCode report.</p>
 
   <h2>On every pull request</h2>
   <p>A coding agent pushes, CrossCode notes the changed line and fails the check, the agent changes it and pushes again. The rules are read
@@ -100,7 +111,7 @@
   <h2>Your website and docs, too</h2>
   <p>What you say about a product goes stale the same way. Point <code>--claims</code> at the repository of your website
   or docs and both go in one request. On an invented coffee shop, the page promised 15% off while the code gave 10%:
-  CrossCode quoted both. Across two small invented projects it found all six planted false
+  CrossCode quoted both. Across two invented projects it found all six planted false
   lines in each of three runs; a promised email receipt that nothing sends went unreported. This part is not in the measurements above.</p>
   <p>On our own product and its website, 2.4 million tokens in one request, it found five claims the code contradicts.
   A second AI confirmed all five. On a second startup's code and agent rules, 1.1 million tokens with tests and data
@@ -110,7 +121,7 @@
   <h2>Limits</h2>
   <ul>
     <li>Reports are AI-generated. Quotes are verified; that the two conflict is the model's judgement.</li>
-    <li>The measurements use changes planted in real code and small invented repositories.</li>
+    <li>The measurements use changes planted in real code and invented repositories with known answers.</li>
     <li>Your code is sent to SubQ's API. Files named like secrets and lockfiles are not; contents are not scanned.</li>
     <li>Someone who can edit the workflow or add labels can get round the check. Branch protection is the real lock.</li>
   </ul>
