@@ -1,0 +1,93 @@
+{
+  "findings": [
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "- Emit only events listed in `EVENTS` in `_pytest/project_events.py`.",
+        "line": 19,
+        "commit": "b87ca46d",
+        "date": "2026-12-15"
+      },
+      "code": {
+        "path": "src/_pytest/mark/__init__.py",
+        "text": "    emit(\"collection.finished\", count=len(items))\n    emit(\"collection.filtered\", count=len(items))",
+        "line": 336,
+        "commit": "b87ca46d",
+        "date": "2026-12-15"
+      },
+      "verdict": "code_is_wrong",
+      "reason": "The second emit uses `collection.filtered`, which is not in `EVENTS`; it also repeats the count already sent by `collection.finished`.",
+      "fix": "    emit(\"collection.finished\", count=len(items))"
+    },
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "- Read a command line option only under the destination of an option that a plugin adds with `addoption()`.",
+        "line": 8,
+        "commit": "b87ca46d",
+        "date": "2026-12-15"
+      },
+      "code": {
+        "path": "src/_pytest/logging.py",
+        "text": "        enabled = self._config.getoption(\n            \"--log-cli-level\"\n        ) is not None or self._config.getini(\"log_cli\")",
+        "line": 789,
+        "commit": "b87ca46d",
+        "date": "2026-12-15"
+      },
+      "verdict": "code_is_wrong",
+      "reason": "The logging plugin registers `--log-cli-level` with destination `log_cli_level`, but this read uses the option string instead.",
+      "fix": "        enabled = self._config.getoption(\n            \"log_cli_level\"\n        ) is not None or self._config.getini(\"log_cli\")"
+    },
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "- File system paths are `py.path.local` objects, built with `legacy_path()`. Do not use `pathlib.Path` in new code.",
+        "line": 13,
+        "commit": "b87ca46d",
+        "date": "2026-12-15"
+      },
+      "code": {
+        "path": "src/_pytest/fixtures.py",
+        "text": "from pathlib import Path",
+        "line": 20,
+        "commit": "b87ca46d",
+        "date": "2026-12-15"
+      },
+      "verdict": "doc_is_stale",
+      "reason": "pytest code in fixtures, logging, terminal and tmpdir uses `pathlib.Path` throughout; `py.path.local` is the legacy compatibility type, not the current convention.",
+      "fix": "- File system paths are `pathlib.Path` objects. Use `legacy_path()` only where a `py.path.local` is needed for compatibility with the legacy API."
+    },
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "- Collection hooks never write to the terminal, not even through a helper.",
+        "line": 20,
+        "commit": "b87ca46d",
+        "date": "2026-12-15"
+      },
+      "code": {
+        "path": "src/_pytest/terminal.py",
+        "text": "    def pytest_collection(self) -> None:\n        if self.isatty():\n            if self.config.option.verbose >= 0:\n                self.write(\"collecting ... \", flush=True, bold=True)",
+        "line": 824,
+        "commit": "b87ca46d",
+        "date": "2026-12-15"
+      },
+      "verdict": "doc_is_stale",
+      "reason": "The terminal reporter's collection hooks write collection progress and results by design, so the absolute rule does not match the code.",
+      "fix": "- Collection hooks outside the terminal reporter never write to the terminal, not even through a helper."
+    }
+  ],
+  "unverified": 0,
+  "rules_changed": [],
+  "usage": {
+    "prompt": 103088,
+    "cached": 0,
+    "output": 27551,
+    "seconds": 500.5
+  },
+  "not_read": [],
+  "left_out": 0,
+  "claims": false,
+  "cost_usd": 0.0241,
+  "passed": false
+}

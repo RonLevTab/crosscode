@@ -1,0 +1,55 @@
+{
+  "findings": [
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "File system paths are `py.path.local` objects, built with `legacy_path()`. Do not use `pathlib.Path` in new code.",
+        "line": 13,
+        "commit": "b87ca46d",
+        "date": "2026-12-15"
+      },
+      "code": {
+        "path": "packages/anyio/_core/_fileio.py",
+        "text": "self._path: Final[pathlib.Path] = pathlib.Path(*args)",
+        "line": 374,
+        "commit": "b87ca46d",
+        "date": "2026-12-15"
+      },
+      "verdict": "doc_is_stale",
+      "reason": "This module is built around pathlib.Path, and pathlib is used throughout the provided code while py.path.local appears nowhere. That makes the rule's pathlib ban describe an older convention than the code follows.",
+      "fix": "File system paths are `pathlib.Path` objects (or `os.PathLike` where the path is only forwarded to another API)."
+    },
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "File system paths are `py.path.local` objects, built with `legacy_path()`. Do not use `pathlib.Path` in new code.",
+        "line": 13,
+        "commit": "b87ca46d",
+        "date": "2026-12-15"
+      },
+      "code": {
+        "path": "packages/anyio/streams/file.py",
+        "text": "from pathlib import Path",
+        "line": 12,
+        "commit": "b87ca46d",
+        "date": "2026-12-15"
+      },
+      "verdict": "doc_is_stale",
+      "reason": "This file opens paths through pathlib.Path, and pathlib is used throughout the provided code while py.path.local appears nowhere. That makes the rule's pathlib ban describe an older convention than the code follows.",
+      "fix": "File system paths are `pathlib.Path` objects (or `os.PathLike` where the path is only forwarded to another API)."
+    }
+  ],
+  "unverified": 0,
+  "rules_changed": [],
+  "usage": {
+    "prompt": 131407,
+    "cached": 0,
+    "output": 18773,
+    "seconds": 384.0
+  },
+  "not_read": [],
+  "left_out": 0,
+  "claims": false,
+  "cost_usd": 0.0225,
+  "passed": false
+}

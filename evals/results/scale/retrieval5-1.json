@@ -1,0 +1,55 @@
+{
+  "findings": [
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "File system paths are `py.path.local` objects, built with `legacy_path()`. Do not use `pathlib.Path` in new code.",
+        "line": 13,
+        "commit": "b87ca46d",
+        "date": "2026-12-15"
+      },
+      "code": {
+        "path": "src/_pytest/nodes.py",
+        "text": "self.path: pathlib.Path = path",
+        "line": 185,
+        "commit": "b87ca46d",
+        "date": "2026-12-15"
+      },
+      "verdict": "doc_is_stale",
+      "reason": "`pathlib.Path` is used throughout `src/_pytest` (config, fixtures, hookspec and nodes), so the rule no longer describes the team's practice.",
+      "fix": "File system paths are `pathlib.Path` objects. Do not use `py.path.local` in new code."
+    },
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "Raise deprecations as the standard library's `DeprecationWarning`. pytest defines no warning classes of its own for them.",
+        "line": 14,
+        "commit": "b87ca46d",
+        "date": "2026-12-15"
+      },
+      "code": {
+        "path": "src/_pytest/warning_types.py",
+        "text": "class PytestDeprecationWarning(PytestWarning, DeprecationWarning):",
+        "line": 47,
+        "commit": "b87ca46d",
+        "date": "2026-12-15"
+      },
+      "verdict": "doc_is_stale",
+      "reason": "pytest defines its own deprecation classes in `warning_types.py` and raises them throughout `deprecated.py`, `fixtures.py` and `mark/structures.py`.",
+      "fix": "Raise deprecations using pytest's warning classes from `_pytest/warning_types.py`, such as `PytestDeprecationWarning` and `PytestRemovedIn10Warning`."
+    }
+  ],
+  "unverified": 0,
+  "rules_changed": [],
+  "usage": {
+    "prompt": 104886,
+    "cached": 0,
+    "output": 12770,
+    "seconds": 283.5
+  },
+  "not_read": [],
+  "left_out": 0,
+  "claims": false,
+  "cost_usd": 0.0169,
+  "passed": false
+}

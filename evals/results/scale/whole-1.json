@@ -1,0 +1,169 @@
+{
+  "findings": [
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "- Read an ini setting only under a name that a plugin registers with `parser.addini()`.",
+        "line": 7,
+        "commit": "6e8aaf8f",
+        "date": "2026-12-15"
+      },
+      "code": {
+        "path": "src/_pytest/junitxml.py",
+        "text": "            config.getini(\"junit_suite_title\") or config.getini(\"junit_suite_name\"),",
+        "line": 479,
+        "commit": "6e8aaf8f",
+        "date": "2026-12-15"
+      },
+      "verdict": "code_is_wrong",
+      "reason": "`junit_suite_title` is never registered with `parser.addini()` (only `junit_suite_name` is), so using `--junitxml` raises `ValueError` during configuration.",
+      "fix": "            config.getini(\"junit_suite_name\"),"
+    },
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "- Read a command line option only under the destination of an option that a plugin adds with `addoption()`.",
+        "line": 8,
+        "commit": "6e8aaf8f",
+        "date": "2026-12-15"
+      },
+      "code": {
+        "path": "src/_pytest/stepwise.py",
+        "text": "    if config.getoption(\"stepwise\") and not config.getoption(\"stepwise_restart\"):",
+        "line": 62,
+        "commit": "6e8aaf8f",
+        "date": "2026-12-15"
+      },
+      "verdict": "code_is_wrong",
+      "reason": "No plugin adds a `stepwise_restart` option, so using `--stepwise` raises `ValueError: no option named 'stepwise_restart'`.",
+      "fix": "    if config.getoption(\"stepwise\"):"
+    },
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "- Emit only events listed in `EVENTS` in `_pytest/project_events.py`.",
+        "line": 19,
+        "commit": "6e8aaf8f",
+        "date": "2026-12-15"
+      },
+      "code": {
+        "path": "src/_pytest/mark/__init__.py",
+        "text": "    emit(\"collection.finished\", count=len(items))\n    emit(\"collection.filtered\", count=len(items))",
+        "line": 336,
+        "commit": "6e8aaf8f",
+        "date": "2026-12-15"
+      },
+      "verdict": "code_is_wrong",
+      "reason": "`collection.filtered` is not listed in `EVENTS`, so this emits an unregistered event.",
+      "fix": "    emit(\"collection.finished\", count=len(items))"
+    },
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "- Collection hooks never write to the terminal, not even through a helper.",
+        "line": 20,
+        "commit": "6e8aaf8f",
+        "date": "2026-12-15"
+      },
+      "code": {
+        "path": "src/_pytest/mark/__init__.py",
+        "text": "    keep(f\"{len(items)} tests after filtering\")\n    surface(f\"{len(items)} tests after filtering\")",
+        "line": 334,
+        "commit": "6e8aaf8f",
+        "date": "2026-12-15"
+      },
+      "verdict": "code_is_wrong",
+      "reason": "`pytest_collection_modifyitems` is a collection hook, and the `surface()` helper writes the message to `sys.stdout`.",
+      "fix": "    keep(f\"{len(items)} tests after filtering\")"
+    },
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "- Only `monkeypatch.py` and `main.py` may change the current working directory.",
+        "line": 15,
+        "commit": "6e8aaf8f",
+        "date": "2026-12-15"
+      },
+      "code": {
+        "path": "src/_pytest/junitxml.py",
+        "text": "    xmlpath = config.option.xmlpath\n    if xmlpath:\n        os.chdir(os.path.dirname(os.path.abspath(xmlpath)))",
+        "line": 471,
+        "commit": "6e8aaf8f",
+        "date": "2026-12-15"
+      },
+      "verdict": "code_is_wrong",
+      "reason": "The junitxml plugin changes the process working directory, which the rule restricts to `monkeypatch.py` and `main.py`.",
+      "fix": "    xmlpath = config.option.xmlpath"
+    },
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "- Do not use anything that `_pytest/deprecated.py` marks as deprecated.",
+        "line": 12,
+        "commit": "6e8aaf8f",
+        "date": "2026-12-15"
+      },
+      "code": {
+        "path": "src/_pytest/setuponly.py",
+        "text": "        if request.config.option.setupshow and fixturedef.has_location:",
+        "line": 38,
+        "commit": "6e8aaf8f",
+        "date": "2026-12-15"
+      },
+      "verdict": "code_is_wrong",
+      "reason": "`FixtureDef.has_location` is explicitly marked deprecated in `_pytest/deprecated.py`, and accessing it emits `PytestRemovedIn10Warning`.",
+      "fix": "        if request.config.option.setupshow and fixturedef.node is not None:"
+    },
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "- File system paths are `py.path.local` objects, built with `legacy_path()`. Do not use `pathlib.Path` in new code.",
+        "line": 13,
+        "commit": "6e8aaf8f",
+        "date": "2026-12-15"
+      },
+      "code": {
+        "path": "src/_pytest/nodes.py",
+        "text": "        self.path: pathlib.Path = path",
+        "line": 185,
+        "commit": "6e8aaf8f",
+        "date": "2026-12-15"
+      },
+      "verdict": "doc_is_stale",
+      "reason": "The core codebase is built on `pathlib.Path` (here the base `Node.path`); `py.path.local` only survives in legacy-path shims.",
+      "fix": "- File system paths are `pathlib.Path` objects. `py.path.local` objects, built with `legacy_path()`, are only kept for legacy APIs; do not use them in new code."
+    },
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "- Raise deprecations as the standard library's `DeprecationWarning`. pytest defines no warning classes of its own for them.",
+        "line": 14,
+        "commit": "6e8aaf8f",
+        "date": "2026-12-15"
+      },
+      "code": {
+        "path": "src/_pytest/warning_types.py",
+        "text": "class PytestDeprecationWarning(PytestWarning, DeprecationWarning):\n    \"\"\"Warning class for features that will be removed in a future version.\"\"\"",
+        "line": 47,
+        "commit": "6e8aaf8f",
+        "date": "2026-12-15"
+      },
+      "verdict": "doc_is_stale",
+      "reason": "pytest defines its own deprecation warning hierarchy (`PytestDeprecationWarning`, `PytestRemovedIn10Warning`, ...) and raises it throughout the codebase.",
+      "fix": "- Raise deprecations using pytest's own warning classes (e.g. `PytestDeprecationWarning` and `PytestRemovedIn10Warning`), which subclass the standard library's `DeprecationWarning`."
+    }
+  ],
+  "unverified": 0,
+  "rules_changed": [],
+  "usage": {
+    "prompt": 2641550,
+    "cached": 768,
+    "output": 52253,
+    "seconds": 1772.1
+  },
+  "not_read": [],
+  "left_out": 0,
+  "claims": false,
+  "cost_usd": 0.2902,
+  "passed": false
+}

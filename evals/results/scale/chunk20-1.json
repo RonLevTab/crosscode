@@ -1,0 +1,93 @@
+{
+  "findings": [
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "Read a command line option only under the destination of an option that a plugin adds with `addoption()`.",
+        "line": 8,
+        "commit": "6e8aaf8f",
+        "date": "2026-12-15"
+      },
+      "code": {
+        "path": "src/_pytest/python.py",
+        "text": "    importmode = config.getoption(\"--import-mode\")",
+        "line": 526,
+        "commit": "6e8aaf8f",
+        "date": "2026-12-15"
+      },
+      "verdict": "code_is_wrong",
+      "reason": "The option's destination is `importmode`, not the option string `--import-mode`. This getoption() call bypasses the destination the rule requires.",
+      "fix": "    importmode = config.getoption(\"importmode\")"
+    },
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "Read a command line option only under the destination of an option that a plugin adds with `addoption()`.",
+        "line": 8,
+        "commit": "6e8aaf8f",
+        "date": "2026-12-15"
+      },
+      "code": {
+        "path": "src/_pytest/pytester.py",
+        "text": "        self._method = self._request.config.getoption(\"--runpytest\")",
+        "line": 710,
+        "commit": "6e8aaf8f",
+        "date": "2026-12-15"
+      },
+      "verdict": "code_is_wrong",
+      "reason": "The same file registers this option with `dest=\"runpytest\"`, but reads it back under the option string `--runpytest`.",
+      "fix": "        self._method = self._request.config.getoption(\"runpytest\")"
+    },
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "File system paths are `py.path.local` objects, built with `legacy_path()`. Do not use `pathlib.Path` in new code.",
+        "line": 13,
+        "commit": "6e8aaf8f",
+        "date": "2026-12-15"
+      },
+      "code": {
+        "path": "src/_pytest/nodes.py",
+        "text": "        self.path: pathlib.Path = path",
+        "line": 185,
+        "commit": "6e8aaf8f",
+        "date": "2026-12-15"
+      },
+      "verdict": "doc_is_stale",
+      "reason": "`Node.path` is a `pathlib.Path`, and `fspath` is documented as the legacy copy kept only for methods not migrated yet. The codebase is pathlib-based throughout, so the rule describes an earlier state.",
+      "fix": "- File system paths are `pathlib.Path` objects. `py.path.local`, built with `legacy_path()`, is kept only for legacy APIs such as `Node.fspath`."
+    },
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "Raise deprecations as the standard library's `DeprecationWarning`. pytest defines no warning classes of its own for them.",
+        "line": 14,
+        "commit": "6e8aaf8f",
+        "date": "2026-12-15"
+      },
+      "code": {
+        "path": "src/_pytest/nodes.py",
+        "text": "            from .warning_types import PytestDeprecationWarning\n\n            warnings.warn(\n                PytestDeprecationWarning(",
+        "line": 107,
+        "commit": "6e8aaf8f",
+        "date": "2026-12-15"
+      },
+      "verdict": "doc_is_stale",
+      "reason": "The code raises `PytestDeprecationWarning`, and `PytestRemovedIn10Warning` is used in stepwise.py as well. pytest clearly defines its own deprecation warning classes, so the rule is the outdated side.",
+      "fix": "- Raise deprecations with pytest's own warning classes from `_pytest/warning_types.py` (for example `PytestDeprecationWarning`), which derive from the standard library's `DeprecationWarning`."
+    }
+  ],
+  "unverified": 0,
+  "rules_changed": [],
+  "usage": {
+    "prompt": 130388,
+    "cached": 130304,
+    "output": 25296,
+    "seconds": 1381.8
+  },
+  "not_read": [],
+  "left_out": 0,
+  "claims": false,
+  "cost_usd": 0.014,
+  "passed": false
+}

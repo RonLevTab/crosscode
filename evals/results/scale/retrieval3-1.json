@@ -1,0 +1,55 @@
+{
+  "findings": [
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "File system paths are `py.path.local` objects, built with `legacy_path()`. Do not use `pathlib.Path` in new code.",
+        "line": 13,
+        "commit": "b87ca46d",
+        "date": "2026-12-15"
+      },
+      "code": {
+        "path": "src/_pytest/config/__init__.py",
+        "text": "    @property\n    def rootpath(self) -> pathlib.Path:",
+        "line": 1292,
+        "commit": "b87ca46d",
+        "date": "2026-12-15"
+      },
+      "verdict": "doc_is_stale",
+      "reason": "Config.rootpath and most path handling in the codebase already return or build pathlib.Path values. py.path.local survives only in the compatibility layer, so the rule describes the old convention.",
+      "fix": "File system paths are `pathlib.Path` objects. `py.path.local` remains only for backwards compatibility through `legacy_path()`; do not use it in new code."
+    },
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "Raise deprecations as the standard library's `DeprecationWarning`. pytest defines no warning classes of its own for them.",
+        "line": 14,
+        "commit": "b87ca46d",
+        "date": "2026-12-15"
+      },
+      "code": {
+        "path": "src/_pytest/deprecated.py",
+        "text": "from _pytest.warning_types import PytestDeprecationWarning\nfrom _pytest.warning_types import PytestRemovedIn10Warning",
+        "line": 18,
+        "commit": "b87ca46d",
+        "date": "2026-12-15"
+      },
+      "verdict": "doc_is_stale",
+      "reason": "pytest's deprecations are defined with its own PytestDeprecationWarning and PytestRemovedIn10Warning classes throughout _pytest/deprecated.py. The rule no longer matches the project's deprecation design.",
+      "fix": "Raise deprecations with pytest's warning classes (`PytestDeprecationWarning`, or `PytestRemovedIn10Warning` for things scheduled for removal)."
+    }
+  ],
+  "unverified": 0,
+  "rules_changed": [],
+  "usage": {
+    "prompt": 104406,
+    "cached": 0,
+    "output": 25604,
+    "seconds": 59011.2
+  },
+  "not_read": [],
+  "left_out": 0,
+  "claims": false,
+  "cost_usd": 0.0232,
+  "passed": false
+}

@@ -1,0 +1,36 @@
+{
+  "findings": [
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "Raise deprecations as the standard library's `DeprecationWarning`. pytest defines no warning classes of its own for them.",
+        "line": 14,
+        "commit": "6e8aaf8f",
+        "date": "2026-12-15"
+      },
+      "code": {
+        "path": "packages/httpx2/_urls.py",
+        "text": "    @deprecated(\"URL.raw is deprecated.\", category=HTTPXDeprecationWarning)",
+        "line": 418,
+        "commit": "6e8aaf8f",
+        "date": "2026-12-15"
+      },
+      "verdict": "code_is_wrong",
+      "reason": "The URL.raw deprecation uses HTTPXDeprecationWarning, a custom UserWarning subclass, instead of the standard DeprecationWarning. Every other deprecation in the codebase uses DeprecationWarning.",
+      "fix": "    @deprecated(\"URL.raw is deprecated.\")"
+    }
+  ],
+  "unverified": 0,
+  "rules_changed": [],
+  "usage": {
+    "prompt": 122790,
+    "cached": 0,
+    "output": 16253,
+    "seconds": 437.4
+  },
+  "not_read": [],
+  "left_out": 0,
+  "claims": false,
+  "cost_usd": 0.0204,
+  "passed": false
+}

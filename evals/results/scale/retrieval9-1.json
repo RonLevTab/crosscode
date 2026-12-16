@@ -1,0 +1,74 @@
+{
+  "findings": [
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "- File system paths are `py.path.local` objects, built with `legacy_path()`. Do not use `pathlib.Path` in new code.",
+        "line": 13,
+        "commit": "b87ca46d",
+        "date": "2026-12-15"
+      },
+      "code": {
+        "path": "src/_pytest/assertion/rewrite.py",
+        "text": "from pathlib import Path\nfrom pathlib import PurePath",
+        "line": 19,
+        "commit": "b87ca46d",
+        "date": "2026-12-15"
+      },
+      "verdict": "doc_is_stale",
+      "reason": "The assertion rewriter uses `pathlib.Path` for cache and source paths, and the rest of pytest's core does the same. The rule describes the old `py.path.local` API, not current practice.",
+      "fix": "- File system paths are `pathlib.Path` objects. Do not use `py.path.local` in new code; it is legacy, built with `legacy_path()` when needed."
+    },
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "- File system paths are `py.path.local` objects, built with `legacy_path()`. Do not use `pathlib.Path` in new code.",
+        "line": 13,
+        "commit": "b87ca46d",
+        "date": "2026-12-15"
+      },
+      "code": {
+        "path": "src/_pytest/fixtures.py",
+        "text": "from pathlib import Path",
+        "line": 20,
+        "commit": "b87ca46d",
+        "date": "2026-12-15"
+      },
+      "verdict": "doc_is_stale",
+      "reason": "The fixture manager also uses `pathlib.Path` for item and fixture paths. This confirms the `pathlib` rule is stale across pytest core.",
+      "fix": "- File system paths are `pathlib.Path` objects. Do not use `py.path.local` in new code; it is legacy, built with `legacy_path()` when needed."
+    },
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "- Raise deprecations as the standard library's `DeprecationWarning`. pytest defines no warning classes of its own for them.",
+        "line": 14,
+        "commit": "b87ca46d",
+        "date": "2026-12-15"
+      },
+      "code": {
+        "path": "src/_pytest/deprecated.py",
+        "text": "from _pytest.warning_types import PytestDeprecationWarning\nfrom _pytest.warning_types import PytestRemovedIn10Warning",
+        "line": 18,
+        "commit": "b87ca46d",
+        "date": "2026-12-15"
+      },
+      "verdict": "doc_is_stale",
+      "reason": "pytest's deprecation module is built on its own warning classes, including `PytestDeprecationWarning` and `PytestRemovedIn10Warning`. The rule contradicts the established deprecation API.",
+      "fix": "- Raise deprecations with pytest's own warning classes from `_pytest.warning_types` (`PytestDeprecationWarning`, and `PytestRemovedInXXWarning` for scheduled removals)."
+    }
+  ],
+  "unverified": 0,
+  "rules_changed": [],
+  "usage": {
+    "prompt": 106289,
+    "cached": 0,
+    "output": 13203,
+    "seconds": 287.0
+  },
+  "not_read": [],
+  "left_out": 0,
+  "claims": false,
+  "cost_usd": 0.0172,
+  "passed": false
+}

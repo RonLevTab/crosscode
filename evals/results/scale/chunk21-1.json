@@ -1,0 +1,55 @@
+{
+  "findings": [
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "File system paths are `py.path.local` objects, built with `legacy_path()`. Do not use `pathlib.Path` in new code.",
+        "line": 13,
+        "commit": "6e8aaf8f",
+        "date": "2026-12-15"
+      },
+      "code": {
+        "path": "src/_pytest/tmpdir.py",
+        "text": "    _given_basetemp: Path | None",
+        "line": 52,
+        "commit": "6e8aaf8f",
+        "date": "2026-12-15"
+      },
+      "verdict": "doc_is_stale",
+      "reason": "`tmpdir.py` is built entirely on `pathlib.Path`, including newly added directory-counting code, so the rule describes the legacy `py.path.local` era rather than current practice.",
+      "fix": "File system paths are `pathlib.Path` objects. `py.path.local` is legacy: use it only through `legacy_path()` in compatibility code."
+    },
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "Raise deprecations as the standard library's `DeprecationWarning`. pytest defines no warning classes of its own for them.",
+        "line": 14,
+        "commit": "6e8aaf8f",
+        "date": "2026-12-15"
+      },
+      "code": {
+        "path": "src/_pytest/warning_types.py",
+        "text": "class PytestDeprecationWarning(PytestWarning, DeprecationWarning):",
+        "line": 47,
+        "commit": "6e8aaf8f",
+        "date": "2026-12-15"
+      },
+      "verdict": "doc_is_stale",
+      "reason": "`warning_types.py` deliberately defines `PytestDeprecationWarning` as a `DeprecationWarning` subclass, plus the versioned `PytestRemovedIn10Warning`, so the rule's claim that pytest defines no such classes is no longer accurate.",
+      "fix": "Raise deprecations as `PytestDeprecationWarning` (a `DeprecationWarning` subclass), and use `PytestRemovedIn10Warning` for removals scheduled in pytest 10."
+    }
+  ],
+  "unverified": 0,
+  "rules_changed": [],
+  "usage": {
+    "prompt": 23540,
+    "cached": 0,
+    "output": 7795,
+    "seconds": 436.2
+  },
+  "not_read": [],
+  "left_out": 0,
+  "claims": false,
+  "cost_usd": 0.0063,
+  "passed": false
+}

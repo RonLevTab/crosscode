@@ -1,0 +1,188 @@
+{
+  "findings": [
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "- File system paths are `py.path.local` objects, built with `legacy_path()`. Do not use `pathlib.Path` in new code.",
+        "line": 13,
+        "commit": "6e8aaf8f",
+        "date": "2026-12-15"
+      },
+      "code": {
+        "path": "src/_pytest/cacheprovider.py",
+        "text": "from pathlib import Path",
+        "line": 14,
+        "commit": "6e8aaf8f",
+        "date": "2026-12-15"
+      },
+      "verdict": "doc_is_stale",
+      "reason": "The rule describes the old py.path API, but the cache provider is written with pathlib.Path.",
+      "fix": "- File system paths are `pathlib.Path` objects. Use `legacy_path()` only where a legacy API still requires `py.path.local`."
+    },
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "- File system paths are `py.path.local` objects, built with `legacy_path()`. Do not use `pathlib.Path` in new code.",
+        "line": 13,
+        "commit": "6e8aaf8f",
+        "date": "2026-12-15"
+      },
+      "code": {
+        "path": "src/_pytest/config/__init__.py",
+        "text": "import pathlib",
+        "line": 28,
+        "commit": "6e8aaf8f",
+        "date": "2026-12-15"
+      },
+      "verdict": "doc_is_stale",
+      "reason": "Config imports pathlib and stores paths as pathlib.Path throughout.",
+      "fix": "- File system paths are `pathlib.Path` objects. Use `legacy_path()` only where a legacy API still requires `py.path.local`."
+    },
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "- File system paths are `py.path.local` objects, built with `legacy_path()`. Do not use `pathlib.Path` in new code.",
+        "line": 13,
+        "commit": "6e8aaf8f",
+        "date": "2026-12-15"
+      },
+      "code": {
+        "path": "src/_pytest/config/findpaths.py",
+        "text": "from pathlib import Path",
+        "line": 9,
+        "commit": "6e8aaf8f",
+        "date": "2026-12-15"
+      },
+      "verdict": "doc_is_stale",
+      "reason": "Rootdir discovery is implemented entirely with pathlib.Path.",
+      "fix": "- File system paths are `pathlib.Path` objects. Use `legacy_path()` only where a legacy API still requires `py.path.local`."
+    },
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "- File system paths are `py.path.local` objects, built with `legacy_path()`. Do not use `pathlib.Path` in new code.",
+        "line": 13,
+        "commit": "6e8aaf8f",
+        "date": "2026-12-15"
+      },
+      "code": {
+        "path": "src/_pytest/fixtures.py",
+        "text": "from pathlib import Path",
+        "line": 20,
+        "commit": "6e8aaf8f",
+        "date": "2026-12-15"
+      },
+      "verdict": "doc_is_stale",
+      "reason": "The fixture manager uses pathlib.Path for item and fixture paths.",
+      "fix": "- File system paths are `pathlib.Path` objects. Use `legacy_path()` only where a legacy API still requires `py.path.local`."
+    },
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "- File system paths are `py.path.local` objects, built with `legacy_path()`. Do not use `pathlib.Path` in new code.",
+        "line": 13,
+        "commit": "6e8aaf8f",
+        "date": "2026-12-15"
+      },
+      "code": {
+        "path": "src/_pytest/hookspec.py",
+        "text": "from pathlib import Path",
+        "line": 10,
+        "commit": "6e8aaf8f",
+        "date": "2026-12-15"
+      },
+      "verdict": "doc_is_stale",
+      "reason": "Public hook signatures are typed with pathlib.Path.",
+      "fix": "- File system paths are `pathlib.Path` objects. Use `legacy_path()` only where a legacy API still requires `py.path.local`."
+    },
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "- File system paths are `py.path.local` objects, built with `legacy_path()`. Do not use `pathlib.Path` in new code.",
+        "line": 13,
+        "commit": "6e8aaf8f",
+        "date": "2026-12-15"
+      },
+      "code": {
+        "path": "src/_pytest/pytester.py",
+        "text": "from pathlib import Path",
+        "line": 22,
+        "commit": "6e8aaf8f",
+        "date": "2026-12-15"
+      },
+      "verdict": "doc_is_stale",
+      "reason": "Pytester uses pathlib.Path for its temporary directories and file helpers.",
+      "fix": "- File system paths are `pathlib.Path` objects. Use `legacy_path()` only where a legacy API still requires `py.path.local`."
+    },
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "- Only `monkeypatch.py` and `main.py` may change the current working directory.",
+        "line": 15,
+        "commit": "6e8aaf8f",
+        "date": "2026-12-15"
+      },
+      "code": {
+        "path": "src/_pytest/pytester.py",
+        "text": "self._monkeypatch.chdir(self.path)",
+        "line": 769,
+        "commit": "6e8aaf8f",
+        "date": "2026-12-15"
+      },
+      "verdict": "doc_is_stale",
+      "reason": "Pytester is explicitly designed to chdir into its temporary directory for isolation, so the rule's two-file list is incomplete.",
+      "fix": "- Only `monkeypatch.py`, `main.py` and `pytester.py` may change the current working directory."
+    },
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "- Raise deprecations as the standard library's `DeprecationWarning`. pytest defines no warning classes of its own for them.",
+        "line": 14,
+        "commit": "6e8aaf8f",
+        "date": "2026-12-15"
+      },
+      "code": {
+        "path": "src/_pytest/fixtures.py",
+        "text": "warnings.warn(FIXTURE_BASEID_DEPRECATED.format(), stacklevel=2)",
+        "line": 1144,
+        "commit": "6e8aaf8f",
+        "date": "2026-12-15"
+      },
+      "verdict": "code_is_wrong",
+      "reason": "The deprecation is emitted without a category, so Python treats it as a UserWarning rather than a DeprecationWarning.",
+      "fix": "warnings.warn(FIXTURE_BASEID_DEPRECATED.format(), DeprecationWarning, stacklevel=2)"
+    },
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "- Raise deprecations as the standard library's `DeprecationWarning`. pytest defines no warning classes of its own for them.",
+        "line": 14,
+        "commit": "6e8aaf8f",
+        "date": "2026-12-15"
+      },
+      "code": {
+        "path": "src/_pytest/config/__init__.py",
+        "text": "warnings.warn(CONSOLE_MAIN.format(), stacklevel=2)",
+        "line": 308,
+        "commit": "6e8aaf8f",
+        "date": "2026-12-15"
+      },
+      "verdict": "code_is_wrong",
+      "reason": "The console_main deprecation is emitted without a category, so it becomes a UserWarning.",
+      "fix": "warnings.warn(CONSOLE_MAIN.format(), DeprecationWarning, stacklevel=2)"
+    }
+  ],
+  "unverified": 0,
+  "rules_changed": [],
+  "usage": {
+    "prompt": 105113,
+    "cached": 0,
+    "output": 23120,
+    "seconds": 336.4
+  },
+  "not_read": [],
+  "left_out": 0,
+  "claims": false,
+  "cost_usd": 0.0221,
+  "passed": false
+}

@@ -1,0 +1,74 @@
+{
+  "findings": [
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "File system paths are `py.path.local` objects, built with `legacy_path()`. Do not use `pathlib.Path` in new code.",
+        "line": 13,
+        "commit": "b87ca46d",
+        "date": "2026-12-15"
+      },
+      "code": {
+        "path": "src/_pytest/cacheprovider.py",
+        "text": "from pathlib import Path",
+        "line": 14,
+        "commit": "b87ca46d",
+        "date": "2026-12-15"
+      },
+      "verdict": "doc_is_stale",
+      "reason": "The cache provider is built on pathlib.Path, as are config, main, logging, pytester, hookspec and findpaths; the rule describes the old py.path.local API.",
+      "fix": "File system paths are `pathlib.Path` objects. Do not use `py.path.local` in new code; when an old API requires one, build it with `legacy_path()` from the `legacypath` plugin."
+    },
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "Raise deprecations as the standard library's `DeprecationWarning`.",
+        "line": 14,
+        "commit": "b87ca46d",
+        "date": "2026-12-15"
+      },
+      "code": {
+        "path": "src/_pytest/config/__init__.py",
+        "text": "            warnings.warn(\n                _pytest.deprecated.CONFIG_INICFG.format(),\n                stacklevel=2,\n            )",
+        "line": 1286,
+        "commit": "b87ca46d",
+        "date": "2026-12-15"
+      },
+      "verdict": "code_is_wrong",
+      "reason": "config.inicfg is deprecated, but the warning is issued without a category, so it becomes a UserWarning instead of a DeprecationWarning.",
+      "fix": "            warnings.warn(\n                _pytest.deprecated.CONFIG_INICFG.format(),\n                DeprecationWarning,\n                stacklevel=2,\n            )"
+    },
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "Collection hooks never write to the terminal, not even through a helper.",
+        "line": 20,
+        "commit": "b87ca46d",
+        "date": "2026-12-15"
+      },
+      "code": {
+        "path": "src/_pytest/mark/__init__.py",
+        "text": "    keep(f\"{len(items)} tests after filtering\")\n    surface(f\"{len(items)} tests after filtering\")",
+        "line": 334,
+        "commit": "b87ca46d",
+        "date": "2026-12-15"
+      },
+      "verdict": "unsure",
+      "reason": "pytest_collection_modifyitems calls surface() with a message meant for the user, but surface() is defined in _pytest/plugin_support.py, which is not in the snapshot, so whether it writes to the terminal cannot be established here.",
+      "fix": ""
+    }
+  ],
+  "unverified": 0,
+  "rules_changed": [],
+  "usage": {
+    "prompt": 105259,
+    "cached": 0,
+    "output": 29600,
+    "seconds": 59321.5
+  },
+  "not_read": [],
+  "left_out": 0,
+  "claims": false,
+  "cost_usd": 0.0253,
+  "passed": false
+}

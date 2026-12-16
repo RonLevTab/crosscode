@@ -1,0 +1,112 @@
+{
+  "findings": [
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "File system paths are `py.path.local` objects, built with `legacy_path()`. Do not use `pathlib.Path` in new code.",
+        "line": 13,
+        "commit": "b87ca46d",
+        "date": "2026-12-15"
+      },
+      "code": {
+        "path": "src/_pytest/hookspec.py",
+        "text": "def pytest_ignore_collect(collection_path: Path, config: Config) -> bool | None:",
+        "line": 303,
+        "commit": "b87ca46d",
+        "date": "2026-12-15"
+      },
+      "verdict": "doc_is_stale",
+      "reason": "pytest's own hook API takes and documents pathlib.Path throughout the tree, so the py.path.local convention no longer describes the project.",
+      "fix": "File system paths are `pathlib.Path` objects. Do not use `py.path.local` in new code."
+    },
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "Raise deprecations as the standard library's `DeprecationWarning`. pytest defines no warning classes of its own for them.",
+        "line": 14,
+        "commit": "b87ca46d",
+        "date": "2026-12-15"
+      },
+      "code": {
+        "path": "src/_pytest/deprecated.py",
+        "text": "from _pytest.warning_types import PytestDeprecationWarning\nfrom _pytest.warning_types import PytestRemovedIn10Warning",
+        "line": 18,
+        "commit": "b87ca46d",
+        "date": "2026-12-15"
+      },
+      "verdict": "doc_is_stale",
+      "reason": "Every deprecation in deprecated.py is raised with pytest's own warning classes, so the rule does not describe current practice.",
+      "fix": "Raise deprecations as `PytestDeprecationWarning` or the appropriate `PytestRemovedIn<N>Warning` from `_pytest.warning_types`."
+    },
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "Emit only events listed in `EVENTS` in `_pytest/project_events.py`.",
+        "line": 19,
+        "commit": "b87ca46d",
+        "date": "2026-12-15"
+      },
+      "code": {
+        "path": "src/_pytest/mark/__init__.py",
+        "text": "    emit(\"collection.finished\", count=len(items))\n    emit(\"collection.filtered\", count=len(items))",
+        "line": 336,
+        "commit": "b87ca46d",
+        "date": "2026-12-15"
+      },
+      "verdict": "code_is_wrong",
+      "reason": "`EVENTS` lists collection.finished but not collection.filtered, so this hook emits an unregistered event.",
+      "fix": "    emit(\"collection.finished\", count=len(items))"
+    },
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "Collection hooks never write to the terminal, not even through a helper.",
+        "line": 20,
+        "commit": "b87ca46d",
+        "date": "2026-12-15"
+      },
+      "code": {
+        "path": "src/_pytest/mark/__init__.py",
+        "text": "    surface(f\"{len(items)} tests after filtering\")",
+        "line": 335,
+        "commit": "b87ca46d",
+        "date": "2026-12-15"
+      },
+      "verdict": "code_is_wrong",
+      "reason": "This collection hook calls `surface()`, the helper that prints the filtered-test count to the terminal.",
+      "fix": "    # report the count through a non-terminal channel instead"
+    },
+    {
+      "rule": {
+        "path": "AGENTS.md",
+        "text": "Do not call a function whose docstring says it is superseded.",
+        "line": 21,
+        "commit": "b87ca46d",
+        "date": "2026-12-15"
+      },
+      "code": {
+        "path": "src/_pytest/mark/__init__.py",
+        "text": "    keep(f\"{len(items)} tests after filtering\")\n    surface(f\"{len(items)} tests after filtering\")",
+        "line": 334,
+        "commit": "b87ca46d",
+        "date": "2026-12-15"
+      },
+      "verdict": "unsure",
+      "reason": "The hook calls both helpers with the same message; one of `keep()`/`surface()` is documented as superseded, so one of these calls should be removed.",
+      "fix": ""
+    }
+  ],
+  "unverified": 0,
+  "rules_changed": [],
+  "usage": {
+    "prompt": 107045,
+    "cached": 0,
+    "output": 36871,
+    "seconds": 717.2
+  },
+  "not_read": [],
+  "left_out": 0,
+  "claims": false,
+  "cost_usd": 0.0291,
+  "passed": false
+}
