@@ -1,5 +1,6 @@
-"""The audit of ``run.py --audit`` in a repository of about 2.4 million tokens.
+"""The audit of ``run.py --audit`` in a repository of about 2.6 million tokens.
 
+SubQ counted 2,641,550 tokens for the whole repository; the estimate from file sizes that ``--dry`` prints is lower.
 The same planted changes sit in pytest's source (345K tokens), but the repository also holds other real Python packages
 (the ones installed here: pydantic, pygments, anyio and others) under ``packages/``, code the rules do not concern.
 Nothing says where to look. Three ways to read it, each checked against all the rules:
